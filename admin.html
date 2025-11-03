@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ORPP Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; background: linear-gradient(180deg, #f5f7fa 0%, #e4e9f0 100%); color: #212529; }
+        .header { background-color: #1A56DB; color: white; padding: 20px; text-align: center; border-radius: 0 0 10px 10px; position: relative; }
+        .container { max-width: 1200px; margin: 20px auto; }
+        .btn-primary { background-color: #1A56DB; border-color: #1A56DB; }
+        .btn-primary:hover { background-color: #0d3a9c; }
+        .card { box-shadow: 0 4px 8px rgba(0,0,0,0.1); border-radius: 10px; }
+        .kpi-tile { background: #fff; padding: 15px; text-align: center; border-radius: 8px; }
+        .chart-container { max-width: 600px; margin: 20px auto; }
+        #reportOutput { background: white; padding: 10px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin-top: 20px; }
+        .spinner-border { margin: 10px auto; display: block; }
+        .modal-label { font-weight: bold; color: #1A56DB; margin-bottom: 0.25rem; }
+        .modal-value { color: #333; }
+        .section-divider { border-top: 1px solid #dee2e6; margin: 1.5rem 0; padding-top: 1rem; }
+        .audit-history { max-height: 200px; overflow-y: auto; background: #f8f9fa; padding: 10px; border-radius: 5px; }
+        .audit-entry { margin-bottom: 0.5rem; }
+        .header img { height: 70px; margin: 0 20px; }
+        .logo-left { position: absolute; left: 20px; top: 12px; }
+        .logo-right { position: absolute; right: 20px; top: 12px; }
+        @media (max-width: 768px) {
+            .kpi-tile { font-size: 0.9rem; }
+            .chart-container { max-width: 100%; }
+            .header img { height: 50px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <img src="assets/coat-of-arms.png" alt="Kenya Coat of Arms" class="logo-left" />
+        <img src="assets/orpp-logo.png" alt="ORPP Logo" class="logo-right" />
+        <h1>Office of the Registrar of Political Parties (ORPP)</h1>
+        <p>Admin Dashboard</p>
+    </div>
+    <div class="container">
+        <div id="authSection">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Login</h5>
+                    <form id="loginForm" class="needs-validation" novalidate>
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" required aria-required="true">
+                            <div class="invalid-feedback">Please enter a valid email.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <input type="password" class="form-control" id="password" required aria-required="true">
+                            <div class="invalid-feedback">Please enter your password.</div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <button type="submit" class="btn btn-primary">Login</button>
+                            <button type="button" id="forgotPasswordBtn" class="btn btn-link p-0 text-decoration-none">Forgot Password?</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div id="dashboard" class="d-none">
+            <button id="logoutBtn" class="btn btn-secondary mb-3">Logout</button>
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Dashboard</h5>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-3"><div class="kpi-tile"><strong>Total Customers</strong><p id="kpiTotal">0</p></div></div>
+                        <div class="col-md-3"><div class="kpi-tile"><strong>Avg Service Time</strong><p id="kpiAvgTime">0 min</p></div></div>
+                        <div class="col-md-3"><div class="kpi-tile"><strong>% Excellent (Adequacy)</strong><p id="kpiAdequacy">0%</p></div></div>
+                        <div class="col-md-3"><div class="kpi-tile"><strong>% Excellent (Ease)</strong><p id="kpiEase">0%</p></div></div>
+                        <div class="col-md-3"><div class="kpi-tile"><strong>% Excellent (Speed)</strong><p id="kpiSpeed">0%</p></div></div>
+                    </div>
+                    <div class="chart-container"><canvas id="dailyTrendChart"></canvas></div>
+                    <div class="chart-container"><canvas id="ratingsChart"></canvas></div>
+                    <div class="card mt-4">
+                        <div class="card-body">
+                            <h6>Top Reasons for Visit</h6>
+                            <table class="table table-striped"><thead><tr><th>Reason</th><th>Count</th></tr></thead><tbody id="reasonsTable"></tbody></table>
+                        </div>
+                    </div>
+                    <div class="card mt-4">
+                        <div class="card-body">
+                            <h5 class="card-title">Generate Report</h5>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label for="startDate" class="form-label">Start Date</label>
+                                    <input type="date" class="form-control" id="startDate" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="endDate" class="form-label">End Date</label>
+                                    <input type="date" class="form-control" id="endDate" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="reportFormat" class="form-label">Format</label>
+                                    <select class="form-select" id="reportFormat" required>
+                                        <option value="csv">CSV</option>
+                                        <option value="docx">DOCX</option>
+                                        <option value="pdf">PDF</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-12 mt-3">
+                                    <button id="generateReportBtn" class="btn btn-primary w-100">Download Report</button>
+                                </div>
+                            </div>
+                            <div id="reportOutput" class="mt-3"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Customer Entries</h5>
+                    <div class="input-group mb-3">
+                        <input type="text" class="form-control" id="search" placeholder="Search by name/ID" aria-label="Search by name or ID">
+                        <select class="form-select" id="filter" aria-label="Filter entries">
+                            <option value="All">All</option>
+                            <option value="Today">Today</option>
+                            <option value="This Week">This Week</option>
+                        </select>
+                    </div>
+                    <div id="loading" class="text-center d-none"><div class="spinner-border text-primary" role="status"></div></div>
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr><th>#</th><th>Date</th><th>Name</th><th>Department</th><th>Time In</th><th>Status</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody id="entriesTable"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal fade" id="detailModal" tabindex="-1" aria-labelledby="detailModalLabel" aria-hidden="true">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="detailModalLabel">Entry Details</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="editForm" class="needs-validation" novalidate>
+                                <input type="hidden" id="editId">
+                                <h6 class="section-divider">Customer Information</h6>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="modal-label" for="editName">Name</label>
+                                        <p id="editName" class="form-control-plaintext modal-value" aria-describedby="nameHelp"></p>
+                                        <small id="nameHelp" class="form-text text-muted">Customer name (read-only).</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="modal-label" for="editIdNo">ID No</label>
+                                        <p id="editIdNo" class="form-control-plaintext modal-value" aria-describedby="idNoHelp"></p>
+                                        <small id="idNoHelp" class="form-text text-muted">Customer ID number (read-only).</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="modal-label" for="editPhoneNumber">Phone Number</label>
+                                        <p id="editPhoneNumber" class="form-control-plaintext modal-value" aria-describedby="phoneHelp"></p>
+                                        <small id="phoneHelp" class="form-text text-muted">Customer phone number (read-only).</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="modal-label" for="editEmail">Email</label>
+                                        <p id="editEmail" class="form-control-plaintext modal-value" aria-describedby="emailHelp"></p>
+                                        <small id="emailHelp" class="form-text text-muted">Customer email (read-only).</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="modal-label" for="editHqRegion">HQ/Region</label>
+                                        <input type="text" class="form-control" id="editHqRegion" maxlength="50" aria-describedby="hqRegionHelp">
+                                        <div class="invalid-feedback">Please enter a valid HQ/Region (max 50 characters).</div>
+                                        <small id="hqRegionHelp" class="form-text text-muted">Enter the headquarters or region.</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="modal-label" for="editDepartment">Department</label>
+                                        <input type="text" class="form-control" id="editDepartment" maxlength="50" aria-describedby="departmentHelp">
+                                        <div class="invalid-feedback">Please enter a valid department (max 50 characters).</div>
+                                        <small id="departmentHelp" class="form-text text-muted">Enter the department visited.</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="modal-label" for="editReasonForVisit">Reason for Visit</label>
+                                        <input type="text" class="form-control" id="editReasonForVisit" maxlength="100" aria-describedby="reasonHelp">
+                                        <div class="invalid-feedback">Please enter a valid reason (max 100 characters).</div>
+                                        <small id="reasonHelp" class="form-text text-muted">Enter the reason for the visit.</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="modal-label" for="editVisitDate">Visit Date</label>
+                                        <input type="date" class="form-control" id="editVisitDate" required aria-describedby="visitDateHelp">
+                                        <div class="invalid-feedback">Please select a valid visit date (not in the future).</div>
+                                        <small id="visitDateHelp" class="form-text text-muted">Select the date of the visit.</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="modal-label" for="editTimeIn">Time In</label>
+                                        <p id="editTimeIn" class="form-control-plaintext modal-value" aria-describedby="timeInHelp"></p>
+                                        <small id="timeInHelp" class="form-text text-muted">Time customer arrived (read-only).</small>
+                                    </div>
+                                </div>
+                                <h6 class="section-divider">Officer Inputs</h6>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="modal-label" for="editTimeOut">Time Out</label>
+                                        <input type="time" class="form-control" id="editTimeOut" required aria-describedby="timeOutHelp">
+                                        <div class="invalid-feedback">Please select a valid time out (after time in).</div>
+                                        <small id="timeOutHelp" class="form-text text-muted">Select the time customer left.</small>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="modal-label" for="editOfficerRemarks">Officer Remarks</label>
+                                        <textarea class="form-control" id="editOfficerRemarks" rows="3" maxlength="500" aria-describedby="remarksHelp"></textarea>
+                                        <div class="invalid-feedback">Please enter remarks (max 500 characters).</div>
+                                        <small id="remarksHelp" class="form-text text-muted">Enter any remarks (max 500 characters).</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="modal-label" for="editStatus">Status</label>
+                                        <select class="form-select" id="editStatus" required aria-describedby="statusHelp">
+                                            <option value="Pending">Pending</option>
+                                            <option value="Served">Served</option>
+                                            <option value="Escalated">Escalated</option>
+                                        </select>
+                                        <div class="invalid-feedback">Please select a valid status.</div>
+                                        <small id="statusHelp" class="form-text text-muted">Select the current status.</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="modal-label" for="editOfficerSign">Officer Sign</label>
+                                        <input type="text" class="form-control" id="editOfficerSign" maxlength="50" required pattern="[A-Za-z\s]+" aria-describedby="signHelp">
+                                        <div class="invalid-feedback">Please enter a valid officer signature (letters and spaces only, max 50 characters).</div>
+                                        <small id="signHelp" class="form-text text-muted">Enter officer name or signature.</small>
+                                    </div>
+                                </div>
+                                <h6 class="section-divider">
+                                    <a data-bs-toggle="collapse" href="#auditHistory" role="button" aria-expanded="false" aria-controls="auditHistory">Audit History</a>
+                                </h6>
+                                <div class="collapse audit-history" id="auditHistory">
+                                    <div id="auditEntries"></div>
+                                </div>
+                            </form>
+                            <div id="modalLoading" class="text-center d-none"><div class="spinner-border text-primary" role="status"></div></div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-danger" id="deleteEntry">Delete</button>
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            <button type="button" class="btn btn-primary" id="saveEdit" disabled>Save</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyBQXkCkRrlb8uXuOlfvliabCmoocF18zHw",
+            authDomain: "orpp-customer-service.firebaseapp.com",
+            projectId: "orpp-customer-service",
+            storageBucket: "orpp-customer-service.firebasestorage.app",
+            messagingSenderId: "945235769891",
+            appId: "1:945235769891:web:60a0c68884f88a4c154f96",
+            measurementId: "G-C16TMNXJ8H"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+
+        // Add Firestore compatibility script
+        const firestoreScript = document.createElement('script');
+        firestoreScript.src = 'https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js';
+        firestoreScript.onload = () => {
+            console.log('Firestore compatibility loaded successfully');
+
+            // Add Authentication compatibility script
+            const authScript = document.createElement('script');
+            authScript.src = 'https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js';
+            authScript.onload = () => {
+                console.log('Authentication compatibility loaded successfully');
+                window.db = firebase.firestore();
+                window.auth = firebase.auth();
+                const detailModal = new bootstrap.Modal(document.getElementById('detailModal'));
+
+                // === FORGOT PASSWORD FUNCTIONALITY ===
+                document.getElementById('forgotPasswordBtn').addEventListener('click', async () => {
+                    const email = document.getElementById('email').value.trim();
+                    if (!email) {
+                        alert('Please enter your registered email address.');
+                        return;
+                    }
+                    try {
+                        await window.auth.sendPasswordResetEmail(email);
+                        alert(`Password reset link sent to ${email}.\nCheck your inbox and spam folder.`);
+                    } catch (error) {
+                        if (error.code === 'auth/user-not-found') {
+                            alert('No admin account found with this email. Please check and try again.');
+                        } else {
+                            alert('Error: ' + error.message);
+                        }
+                    }
+                });
+
+                // === FIXED LOGIN USING window.auth ===
+                document.getElementById('loginForm').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (!document.getElementById('loginForm').checkValidity()) {
+                        document.getElementById('loginForm').classList.add('was-validated');
+                        return;
+                    }
+                    const email = document.getElementById('email').value;
+                    const password = document.getElementById('password').value;
+                    console.log('Attempting login with:', email);
+                    try {
+                        await window.auth.signInWithEmailAndPassword(email, password);
+                        console.log('Login successful');
+                    } catch (error) {
+                        console.error('Login error:', error.code, error.message);
+                        alert(`Login failed: ${error.message}. Check console for details.`);
+                    }
+                });
+
+                document.getElementById('logoutBtn').addEventListener('click', () => window.auth.signOut());
+
+                // Load external libraries
+                let docxLoaded = false;
+                let jsPDFLoaded = false;
+
+                const docxScript = document.createElement('script');
+                docxScript.src = 'https://unpkg.com/docx@7.8.2/build/index.js';
+                docxScript.onload = () => { docxLoaded = true; console.log('docx library loaded successfully'); };
+                docxScript.onerror = () => console.error('docx library failed to load');
+                document.head.appendChild(docxScript);
+
+                const jsPDFScript = document.createElement('script');
+                jsPDFScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+                jsPDFScript.onload = () => { jsPDFLoaded = true; console.log('jsPDF loaded successfully'); };
+                jsPDFScript.onerror = () => console.error('jsPDF failed to load');
+                document.head.appendChild(jsPDFScript);
+
+                const autoTableScript = document.createElement('script');
+                autoTableScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js';
+                autoTableScript.onload = () => console.log('autoTable loaded successfully');
+                autoTableScript.onerror = () => console.error('autoTable failed to load');
+                document.head.appendChild(autoTableScript);
+
+                const chartScript = document.createElement('script');
+                chartScript.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js';
+                chartScript.onload = () => console.log('Chart.js loaded successfully');
+                chartScript.onerror = () => console.error('Chart.js failed to load');
+                document.head.appendChild(chartScript);
+
+                let docx;
+                if (typeof window.docx !== 'undefined') {
+                    docx = window.docx;
+                } else {
+                    console.error('docx library not available yet.');
+                    docx = null;
+                }
+
+                function renderDailyTrendChart(labels, data) {
+                    const ctx = document.getElementById('dailyTrendChart').getContext('2d');
+                    new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Daily Customers',
+                                data: data,
+                                borderColor: '#1A56DB',
+                                backgroundColor: 'rgba(26, 86, 219, 0.2)',
+                                fill: true
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            scales: { y: { beginAtZero: true } }
+                        }
+                    });
+                }
+
+                function renderRatingsChart(labels, data) {
+                    const ctx = document.getElementById('ratingsChart').getContext('2d');
+                    new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [
+                                {
+                                    label: 'Adequacy',
+                                    data: data.adequacy,
+                                    backgroundColor: '#1A56DB',
+                                    borderColor: '#1A56DB',
+                                    borderWidth: 1
+                                },
+                                {
+                                    label: 'Ease',
+                                    data: data.ease,
+                                    backgroundColor: '#0d3a9c',
+                                    borderColor: '#0d3a9c',
+                                    borderWidth: 1
+                                },
+                                {
+                                    label: 'Speed',
+                                    data: data.speed,
+                                    backgroundColor: '#4a90e2',
+                                    borderColor: '#4a90e2',
+                                    borderWidth: 1
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            scales: { 
+                                y: { 
+                                    beginAtZero: true,
+                                    ticks: { stepSize: 1 }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                auth.onAuthStateChanged(user => {
+                    console.log('Auth state changed:', user ? 'Logged in' : 'Logged out');
+                    if (user) {
+                        document.getElementById('authSection').classList.add('d-none');
+                        document.getElementById('dashboard').classList.remove('d-none');
+                        loadDashboard();
+                        loadEntries();
+                    } else {
+                        document.getElementById('authSection').classList.remove('d-none');
+                        document.getElementById('dashboard').classList.add('d-none');
+                    }
+                });
+
+                async function loadDashboard() {
+                    try {
+                        const snapshot = await window.db.collection('customerEntries').get();
+                        const entries = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+                        const totalCustomers = entries.length;
+                        const ratedCustomers = entries.filter(e => e.adequacyRating !== 'Not Rated' || e.easeRating !== 'Not Rated' || e.speedRating !== 'Not Rated').length;
+                        const avgServiceTime = entries.filter(e => e.serviceTimeMinutes > 0).reduce((sum, e) => sum + e.serviceTimeMinutes, 0) / (entries.filter(e => e.serviceTimeMinutes > 0).length || 1);
+                        const excellentAdequacy = Math.round((entries.filter(e => e.adequacyRating === 'Excellent').length / (ratedCustomers || 1)) * 100);
+                        const excellentEase = Math.round((entries.filter(e => e.easeRating === 'Excellent').length / (ratedCustomers || 1)) * 100);
+                        const excellentSpeed = Math.round((entries.filter(e => e.speedRating === 'Excellent').length / (ratedCustomers || 1)) * 100);
+
+                        document.getElementById('kpiTotal').textContent = totalCustomers;
+                        document.getElementById('kpiAvgTime').textContent = `${avgServiceTime.toFixed(1)} min`;
+                        document.getElementById('kpiAdequacy').textContent = `${excellentAdequacy}%`;
+                        document.getElementById('kpiEase').textContent = `${excellentEase}%`;
+                        document.getElementById('kpiSpeed').textContent = `${excellentSpeed}%`;
+
+                        const dailyCounts = entries.reduce((acc, e) => {
+                            const date = e.visitDate;
+                            acc[date] = (acc[date] || 0) + 1;
+                            return acc;
+                        }, {});
+                        const labels = Object.keys(dailyCounts).sort();
+                        const data = labels.map(date => dailyCounts[date]);
+                        renderDailyTrendChart(labels, data);
+
+                        const levels = ['Excellent', 'Good', 'Fair', 'Poor', 'Not Rated'];
+                        const ratingsData = {
+                            adequacy: levels.map(level => entries.filter(e => e.adequacyRating === level).length),
+                            ease: levels.map(level => entries.filter(e => e.easeRating === level).length),
+                            speed: levels.map(level => entries.filter(e => e.speedRating === level).length)
+                        };
+                        renderRatingsChart(levels, ratingsData);
+
+                        const reasons = entries.reduce((acc, e) => {
+                            acc[e.reasonForVisit] = (acc[e.reasonForVisit] || 0) + 1;
+                            return acc;
+                        }, {});
+                        const reasonsSorted = Object.entries(reasons).sort((a, b) => b[1] - a[1]).slice(0, 5);
+                        document.getElementById('reasonsTable').innerHTML = reasonsSorted.map(([reason, count]) => `<tr><td>${reason}</td><td>${count}</td></tr>`).join('');
+                    } catch (error) {
+                        console.error('Dashboard load error:', error);
+                        alert('Dashboard load error: ' + error.message);
+                    }
+                }
+
+                async function loadEntries() {
+                    document.getElementById('loading').classList.remove('d-none');
+                    try {
+                        const filter = document.getElementById('filter').value;
+                        const search = document.getElementById('search').value.toLowerCase();
+                        let query = window.db.collection('customerEntries').orderBy('createdAt', 'desc').limit(50);
+                        if (filter === 'Today') {
+                            query = query.where('visitDate', '==', new Date().toISOString().split('T')[0]);
+                        } else if (filter === 'This Week') {
+                            const weekAgo = new Date();
+                            weekAgo.setDate(weekAgo.getDate() - 7);
+                            query = query.where('createdAt', '>=', firebase.firestore.Timestamp.fromDate(weekAgo));
+                        }
+                        const snapshot = await query.get();
+                        const tbody = document.getElementById('entriesTable');
+                        tbody.innerHTML = '';
+                        let i = 1;
+                        snapshot.docs.forEach(doc => {
+                            const data = doc.data();
+                            if (search && !data.name.toLowerCase().includes(search) && !data.idNo.toLowerCase().includes(search)) return;
+                            const row = `<tr>
+                                <td>${i++}</td>
+                                <td>${data.visitDate || 'N/A'}</td>
+                                <td>${data.name || 'N/A'}</td>
+                                <td>${data.department || 'N/A'}</td>
+                                <td>${data.timeIn || 'N/A'}</td>
+                                <td>${data.status || 'Pending'}</td>
+                                <td><button class="btn btn-sm btn-info view-edit-btn" data-id="${doc.id}" aria-label="View or edit entry for ${data.name || 'customer'}">View/Edit</button></td>
+                            </tr>`;
+                            tbody.innerHTML += row;
+                        });
+                        document.querySelectorAll('.view-edit-btn').forEach(button => {
+                            button.addEventListener('click', async () => {
+                                const id = button.getAttribute('data-id');
+                                await openModal(id);
+                            });
+                        });
+                    } catch (error) {
+                        console.error('Entries load error:', error);
+                        alert(`Entries load error: ${error.message}`);
+                    }
+                    document.getElementById('loading').classList.add('d-none');
+                }
+
+                document.getElementById('search').addEventListener('input', debounce(loadEntries, 300));
+                document.getElementById('filter').addEventListener('change', loadEntries);
+
+                async function openModal(id) {
+                    console.log('Opening modal for ID:', id);
+                    document.getElementById('modalLoading').classList.remove('d-none');
+                    document.getElementById('saveEdit').disabled = true;
+                    try {
+                        const doc = await window.db.collection('customerEntries').doc(id).get();
+                        if (!doc.exists) {
+                            alert('Entry not found.');
+                            return;
+                        }
+                        const data = doc.data();
+                        document.getElementById('editId').value = id;
+                        document.getElementById('editName').textContent = data.name || 'N/A';
+                        document.getElementById('editIdNo').textContent = data.idNo || 'N/A';
+                        document.getElementById('editPhoneNumber').textContent = data.phoneNumber || 'N/A';
+                        document.getElementById('editEmail').textContent = data.email || 'N/A';
+                        document.getElementById('editHqRegion').value = data.hqRegion || '';
+                        document.getElementById('editDepartment').value = data.department || '';
+                        document.getElementById('editReasonForVisit').value = data.reasonForVisit || '';
+                        document.getElementById('editVisitDate').value = data.visitDate || '';
+                        document.getElementById('editTimeIn').textContent = data.timeIn || 'N/A';
+                        document.getElementById('editTimeOut').value = data.timeOut || '';
+                        document.getElementById('editOfficerRemarks').value = data.officerRemarks || '';
+                        document.getElementById('editStatus').value = data.status || 'Pending';
+                        document.getElementById('editOfficerSign').value = data.officerSign || '';
+
+                        // Populate audit history
+                        const auditEntries = document.getElementById('auditEntries');
+                        auditEntries.innerHTML = '';
+                        if (data.auditHistory && data.auditHistory.length > 0) {
+                            data.auditHistory.forEach(audit => {
+                                const changedAt = audit.changedAt ? new Date(audit.changedAt.toDate()).toLocaleString() : 'N/A';
+                                const changes = Object.entries(audit.changes).map(([key, value]) => `${key}: ${value}`).join(', ');
+                                const entry = `<div class="audit-entry"><strong>${audit.changedBy}</strong> at ${changedAt}: ${changes}</div>`;
+                                auditEntries.innerHTML += entry;
+                            });
+                        } else {
+                            auditEntries.innerHTML = '<p>No audit history available.</p>';
+                        }
+
+                        // Enable save button after loading
+                        document.getElementById('saveEdit').disabled = !document.getElementById('editForm').checkValidity();
+                        detailModal.show();
+                    } catch (error) {
+                        console.error('Error loading entry:', error);
+                        alert(`Error loading entry: ${error.message}`);
+                    }
+                    document.getElementById('modalLoading').classList.add('d-none');
+                }
+
+                document.getElementById('editForm').addEventListener('input', () => {
+                    const form = document.getElementById('editForm');
+                    const timeOut = document.getElementById('editTimeOut').value;
+                    const visitDate = document.getElementById('editVisitDate').value;
+                    const today = new Date().toISOString().split('T')[0];
+                    if (visitDate > today) {
+                        document.getElementById('editVisitDate').setCustomValidity('Visit date cannot be in the future.');
+                    } else {
+                        document.getElementById('editVisitDate').setCustomValidity('');
+                    }
+                    if (timeOut) {
+                        const timeIn = document.getElementById('editTimeIn').textContent;
+                        const timeInDate = new Date(`2000-01-01T${timeIn}`);
+                        const timeOutDate = new Date(`2000-01-01T${timeOut}`);
+                        if (timeOutDate <= timeInDate) {
+                            document.getElementById('editTimeOut').setCustomValidity('Time out must be after time in.');
+                        } else {
+                            document.getElementById('editTimeOut').setCustomValidity('');
+                        }
+                    } else {
+                        document.getElementById('editTimeOut').setCustomValidity('');
+                    }
+                    document.getElementById('saveEdit').disabled = !form.checkValidity();
+                });
+
+                document.getElementById('saveEdit').addEventListener('click', async () => {
+                    const form = document.getElementById('editForm');
+                    if (!form.checkValidity()) {
+                        form.classList.add('was-validated');
+                        return;
+                    }
+                    if (!confirm('Are you sure you want to save these changes?')) return;
+
+                    document.getElementById('modalLoading').classList.remove('d-none');
+                    document.getElementById('saveEdit').disabled = true;
+                    const id = document.getElementById('editId').value;
+                    const timeIn = document.getElementById('editTimeIn').textContent;
+                    const timeOut = document.getElementById('editTimeOut').value;
+                    const visitDate = document.getElementById('editVisitDate').value;
+                    const timeInDate = new Date(`2000-01-01T${timeIn}`);
+                    const timeOutDate = timeOut ? new Date(`2000-01-01T${timeOut}`) : null;
+                    const serviceTimeMinutes = timeOut ? (timeOutDate - timeInDate) / 60000 : 0;
+
+                    const auditEntry = {
+                        changedBy: window.auth.currentUser.email || 'anonymous',
+                        changes: {
+                            hqRegion: document.getElementById('editHqRegion').value.trim(),
+                            department: document.getElementById('editDepartment').value.trim(),
+                            reasonForVisit: document.getElementById('editReasonForVisit').value.trim(),
+                            visitDate,
+                            timeOut,
+                            officerRemarks: document.getElementById('editOfficerRemarks').value.trim(),
+                            status: document.getElementById('editStatus').value,
+                            officerSign: document.getElementById('editOfficerSign').value.trim(),
+                            serviceTimeMinutes
+                        },
+                        changedAt: new Date().toISOString()
+                    };
+
+                    const newData = {
+                        hqRegion: document.getElementById('editHqRegion').value.trim(),
+                        department: document.getElementById('editDepartment').value.trim(),
+                        reasonForVisit: document.getElementById('editReasonForVisit').value.trim(),
+                        visitDate,
+                        timeOut,
+                        officerRemarks: document.getElementById('editOfficerRemarks').value.trim(),
+                        status: document.getElementById('editStatus').value,
+                        officerSign: document.getElementById('editOfficerSign').value.trim(),
+                        serviceTimeMinutes,
+                        auditHistory: firebase.firestore.FieldValue.arrayUnion({
+                            ...auditEntry,
+                            changedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        })
+                    };
+
+                    try {
+                        const docRef = window.db.collection('customerEntries').doc(id);
+                        const doc = await docRef.get();
+                        if (doc.exists && !doc.data().auditHistory) {
+                            await docRef.update({ auditHistory: [] });
+                            console.log('Initialized auditHistory for document:', id);
+                        }
+                        await docRef.update(newData);
+                        console.log('Entry updated successfully for ID:', id);
+                        alert('Saved successfully!');
+                        detailModal.hide();
+                        loadEntries();
+                        loadDashboard();
+                    } catch (error) {
+                        console.error('Save error:', error);
+                        let message = 'Save error: ' + error.message;
+                        if (error.code === 'permission-denied') {
+                            message = 'Save error: You must be logged in to update this entry.';
+                        }
+                        alert(message);
+                    }
+                    document.getElementById('modalLoading').classList.add('d-none');
+                    document.getElementById('saveEdit').disabled = !form.checkValidity();
+                });
+
+                document.getElementById('deleteEntry').addEventListener('click', async () => {
+                    if (!confirm('Are you sure you want to delete this entry? This action cannot be undone.')) return;
+                    document.getElementById('modalLoading').classList.remove('d-none');
+                    const id = document.getElementById('editId').value;
+                    try {
+                        await window.db.collection('customerEntries').doc(id).delete();
+                        alert('Entry deleted successfully!');
+                        detailModal.hide();
+                        loadEntries();
+                        loadDashboard();
+                    } catch (error) {
+                        console.error('Delete error:', error);
+                        let message = 'Delete error: ' + error.message;
+                        if (error.code === 'permission-denied') {
+                            message = 'Delete error: You do not have permission to delete this entry.';
+                        }
+                        alert(message);
+                    }
+                    document.getElementById('modalLoading').classList.add('d-none');
+                });
+
+                function waitForLibraries() {
+                    return new Promise((resolve) => {
+                        const checkInterval = setInterval(() => {
+                            if (
+                                typeof window.jspdf !== 'undefined' &&
+                                typeof window.jspdf.jsPDF !== 'undefined' &&
+                                typeof window.jspdf.jsPDF.prototype.autoTable === 'function' &&
+                                jsPDFLoaded &&
+                                docxLoaded
+                            ) {
+                                clearInterval(checkInterval);
+                                resolve();
+                            }
+                        }, 100);
+                        setTimeout(() => {
+                            clearInterval(checkInterval);
+                            resolve();
+                        }, 10000);
+                    });
+                }
+
+                document.getElementById('generateReportBtn').addEventListener('click', async () => {
+                    const startDate = document.getElementById('startDate').value;
+                    const endDate = document.getElementById('endDate').value;
+                    const format = document.getElementById('reportFormat').value;
+                    if (!startDate || !endDate) {
+                        alert('Please select both start and end dates.');
+                        return;
+                    }
+                    if (new Date(startDate) > new Date(endDate)) {
+                        alert('Start date must be before end date.');
+                        return;
+                    }
+
+                    await waitForLibraries();
+
+                    try {
+                        const snapshot = await window.db.collection('customerEntries')
+                            .where('visitDate', '>=', startDate)
+                            .where('visitDate', '<=', endDate)
+                            .get();
+                        const entries = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                        console.log('Entries for report:', entries);
+                        const totalCustomers = entries.length;
+                        const ratedCustomers = entries.filter(e => e.adequacyRating !== 'Not Rated' || e.easeRating !== 'Not Rated' || e.speedRating !== 'Not Rated').length;
+                        const excellentAdequacy = Math.round((entries.filter(e => e.adequacyRating === 'Excellent').length / (ratedCustomers || 1)) * 100);
+                        const excellentEase = Math.round((entries.filter(e => e.easeRating === 'Excellent').length / (ratedCustomers || 1)) * 100);
+                        const excellentSpeed = Math.round((entries.filter(e => e.speedRating === 'Excellent').length / (ratedCustomers || 1)) * 100);
+                        const reasons = entries.reduce((acc, e) => {
+                            acc[e.reasonForVisit] = (acc[e.reasonForVisit] || 0) + 1;
+                            return acc;
+                        }, {});
+                        const topReasons = Object.entries(reasons).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([reason]) => reason).join(', ');
+
+                        if (format === 'csv') {
+                            const csv = [
+                                'Name,ID No,Phone Number,Email,HQ/Region,Department,Reason for Visit,Visit Date,Time In,Time Out,Status,Officer Remarks,Officer Sign,Adequacy,Ease,Speed,Customer Comments',
+                                ...entries.map(entry => [
+                                    entry.name || 'N/A',
+                                    entry.idNo || 'N/A',
+                                    entry.phoneNumber || 'N/A',
+                                    entry.email || '',
+                                    entry.hqRegion || 'N/A',
+                                    entry.department || 'N/A',
+                                    entry.reasonForVisit || 'N/A',
+                                    entry.visitDate || 'N/A',
+                                    entry.timeIn || 'N/A',
+                                    entry.timeOut || '',
+                                    entry.status || 'Pending',
+                                    entry.officerRemarks || '',
+                                    entry.officerSign || '',
+                                    entry.adequacyRating || 'Not Rated',
+                                    entry.easeRating || 'Not Rated',
+                                    entry.speedRating || 'Not Rated',
+                                    entry.customerComments || ''
+                                ].map(field => `"${String(field).replace(/"/g, '""')}"`).join(','))
+                            ].join('\n');
+                            const blob = new Blob([csv], { type: 'text/csv' });
+                            saveFile(blob, `ORPP_Report_${startDate}_to_${endDate}.csv`);
+                        } else if (format === 'docx' && docxLoaded && typeof window.docx !== 'undefined') {
+                            const { Document, Packer, Paragraph, Table, TableRow, TableCell, TextRun } = window.docx;
+                            const doc = new Document({
+                                sections: [{
+                                    properties: {},
+                                    children: [
+                                        new Paragraph({ children: [new TextRun('BI-WEEKLY REPORT SAMPLE')], heading: 'Title' }),
+                                        new Paragraph({ children: [new TextRun('Page 1 of 1')], alignment: 'right' }),
+                                        new Paragraph({ children: [new TextRun('1.0: INTRODUCTION')], heading: 'Heading1' }),
+                                        new Paragraph({ children: [new TextRun('The Office of the Registrar of Political Parties (ORPP) is committed to mainstreaming customer service mechanisms.')] }),
+                                        new Paragraph({ children: [new TextRun('2.0: CUSTOMER DETAILS')], heading: 'Heading1' }),
+                                        new Paragraph({ children: [new TextRun(`In the period under review (${startDate} to ${endDate}), details of the customers are:`)] }),
+                                        new Table({
+                                            rows: [
+                                                new TableRow({ children: ['Name', 'ID No', 'Phone Number', 'Visit Date', 'Reason for Visit'].map(text => new TableCell({ children: [new Paragraph({ children: [new TextRun(text)] })] })) }),
+                                                ...entries.slice(0, 5).map(entry => new TableRow({
+                                                    children: [
+                                                        new TableCell({ children: [new Paragraph({ children: [new TextRun(entry.name || 'N/A')] })] }),
+                                                        new TableCell({ children: [new Paragraph({ children: [new TextRun(entry.idNo || 'N/A')] })] }),
+                                                        new TableCell({ children: [new Paragraph({ children: [new TextRun(entry.phoneNumber || 'N/A')] })] }),
+                                                        new TableCell({ children: [new Paragraph({ children: [new TextRun(entry.visitDate || 'N/A')] })] }),
+                                                        new TableCell({ children: [new Paragraph({ children: [new TextRun(entry.reasonForVisit || 'N/A')] })] })
+                                                    ]
+                                                }))
+                                            ]
+                                        }),
+                                        new Paragraph({ children: [new TextRun('3.0: SUMMARY OF CUSTOMER ATTENDED')], heading: 'Heading1' }),
+                                        new Paragraph({ children: [new TextRun(`In the two weeks, there were ${totalCustomers} customers served. Most services related to ${topReasons}. ${ratedCustomers} customers rated the services, translating to ${Math.round((ratedCustomers / totalCustomers) * 100)}% of total customers.`)], spacing: { after: 200 } }),
+                                        new Paragraph({ children: [new TextRun('The feedback parameters are:')] }),
+                                        new Paragraph({ children: [new TextRun('- Adequacy of information')], indent: { left: 720 } }),
+                                        new Paragraph({ children: [new TextRun('- Ease of process')], indent: { left: 720 } }),
+                                        new Paragraph({ children: [new TextRun('- Speed of service')], indent: { left: 720 } }),
+                                        new Paragraph({ children: [new TextRun(`Adequacy: ${excellentAdequacy}% Excellent, Ease: ${excellentEase}% Excellent, Speed: ${excellentSpeed}% Excellent.`)], spacing: { after: 200 } }),
+                                        new Paragraph({ children: [new TextRun(`See Appendix 1.0: ${startDate} to ${endDate} Customer Ratings Entries.`)], spacing: { after: 200 } }),
+                                        new Paragraph({ children: [new TextRun('4.0: OBSERVATIONS')], heading: 'Heading1' }),
+                                        new Paragraph({ children: [new TextRun('Positive feedback was received on service quality via ORPP’s website, social media, and phone lines.')], spacing: { after: 200 } }),
+                                        new Paragraph({ children: [new TextRun('Customer Experience Personnel gathered feedback through in-person and phone channels.')], spacing: { after: 200 } }),
+                                        new Paragraph({ children: [new TextRun('Increased positive feedback noted in customer service forms.')], spacing: { after: 200 } }),
+                                        new Paragraph({ children: [new TextRun(`Majority services sought: ${topReasons}.`)], spacing: { after: 200 } }),
+                                        new Paragraph({ children: [new TextRun('5.0: RECOMMENDATIONS')], heading: 'Heading1' }),
+                                        new Paragraph({ children: [new TextRun('Encourage clients to fill feedback forms to improve ORPP services.')], spacing: { after: 200 } }),
+                                        new Paragraph({ children: [new TextRun('6.0: CONCLUSION')], heading: 'Heading1' }),
+                                        new Paragraph({ children: [new TextRun('The Corporate Communications team ensures customer service standards. Continued focus on satisfaction will meet stakeholder needs.')], spacing: { after: 200 } })
+                                    ]
+                                }]
+                            });
+                            const blob = await Packer.toBlob(doc);
+                            saveFile(blob, `ORPP_Report_${startDate}_to_${endDate}.docx`);
+                        } else if (format === 'docx') {
+                            alert('DOCX report generation is unavailable due to a library loading issue.');
+                            return;
+                        } else if (format === 'pdf' && jsPDFLoaded && typeof window.jspdf !== 'undefined' && typeof window.jspdf.jsPDF !== 'undefined') {
+                            try {
+                                console.log('Generating PDF with jsPDF:', typeof window.jspdf.jsPDF);
+                                const { jsPDF } = window.jspdf;
+                                const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+                                const margin = 40;
+                                const pageWidth = 595;
+                                const contentWidth = pageWidth - 2 * margin;
+                                let yPosition = margin;
+
+                                const hasAutoTable = typeof doc.autoTable === 'function';
+                                console.log('autoTable available:', hasAutoTable);
+
+                                doc.setFontSize(16);
+                                doc.text('BI-WEEKLY REPORT SAMPLE', margin, yPosition);
+                                yPosition += 20;
+                                doc.setFontSize(10);
+                                doc.text(`Page 1 of ${doc.getNumberOfPages()}`, pageWidth - margin, yPosition, { align: 'right' });
+                                yPosition += 20;
+
+                                doc.setFontSize(12);
+                                doc.text('1.0: INTRODUCTION', margin, yPosition);
+                                yPosition += 20;
+                                doc.setFontSize(10);
+                                doc.text('The Office of the Registrar of Political Parties (ORPP) is committed to mainstreaming customer service mechanisms.', margin, yPosition, { maxWidth: contentWidth });
+                                yPosition += 40;
+
+                                doc.text('2.0: CUSTOMER DETAILS', margin, yPosition);
+                                yPosition += 20;
+                                doc.text(`Period: ${startDate} to ${endDate}`, margin, yPosition, { maxWidth: contentWidth });
+                                yPosition += 30;
+
+                                if (hasAutoTable) {
+                                    doc.autoTable({
+                                        startY: yPosition,
+                                        margin: { left: margin, right: margin },
+                                        head: [['Name', 'ID No', 'Phone', 'Date', 'Reason']],
+                                        body: entries.slice(0, 5).map(entry => [
+                                            entry.name || 'N/A',
+                                            entry.idNo || 'N/A',
+                                            entry.phoneNumber || 'N/A',
+                                            entry.visitDate || 'N/A',
+                                            entry.reasonForVisit && entry.reasonForVisit.length > 20 ? entry.reasonForVisit.substring(0, 17) + '...' : entry.reasonForVisit || 'N/A'
+                                        ]),
+                                        theme: 'grid',
+                                        styles: { fontSize: 8, cellPadding: 4, overflow: 'linebreak' },
+                                        columnStyles: { 0: { cellWidth: 100 }, 1: { cellWidth: 60 }, 2: { cellWidth: 80 }, 3: { cellWidth: 60 }, 4: { cellWidth: 100 } }
+                                    });
+                                    yPosition = doc.lastAutoTable.finalY + 20;
+                                } else {
+                                    console.warn('autoTable not available, using text-based fallback');
+                                    doc.text('Customer Entries (Limited to 5):', margin, yPosition);
+                                    yPosition += 20;
+                                    entries.slice(0, 5).forEach((entry, index) => {
+                                        const entryText = `${index + 1}. ${entry.name || 'N/A'} | ${entry.idNo || 'N/A'} | ${entry.phoneNumber || 'N/A'} | ${entry.visitDate || 'N/A'} | ${entry.reasonForVisit || 'N/A'}`;
+                                        doc.text(entryText, margin, yPosition, { maxWidth: contentWidth });
+                                        yPosition += 15;
+                                    });
+                                    yPosition += 10;
+                                }
+
+                                doc.text('3.0: SUMMARY', margin, yPosition);
+                                yPosition += 20;
+                                doc.text(`Total Customers: ${totalCustomers}`, margin, yPosition, { maxWidth: contentWidth });
+                                yPosition += 20;
+                                doc.text(`Rated: ${ratedCustomers} (${Math.round((ratedCustomers / totalCustomers) * 100)}%)`, margin, yPosition, { maxWidth: contentWidth });
+                                yPosition += 20;
+                                doc.text(`Top Reasons: ${topReasons}`, margin, yPosition, { maxWidth: contentWidth });
+                                yPosition += 20;
+                                doc.text(`Ratings - Adequacy: ${excellentAdequacy}% Excellent, Ease: ${excellentEase}% Excellent, Speed: ${excellentSpeed}% Excellent`, margin, yPosition, { maxWidth: contentWidth });
+
+                                const pdfBlob = doc.output('blob');
+                                saveFile(pdfBlob, `ORPP_Report_${startDate}_to_${endDate}.pdf`);
+                                console.log('PDF blob created and passed to saveFile');
+                            } catch (error) {
+                                console.error('PDF generation error:', error);
+                                document.getElementById('reportOutput').textContent = 'Error generating PDF: ' + error.message;
+                                return;
+                            }
+                        } else {
+                            alert('PDF report generation is unavailable due to a library loading issue.');
+                            return;
+                        }
+
+                        document.getElementById('reportOutput').textContent = 'Report downloaded successfully!';
+                        setTimeout(() => document.getElementById('reportOutput').textContent = '', 5000);
+                    } catch (error) {
+                        console.error('Report generation error:', error);
+                        document.getElementById('reportOutput').textContent = 'Error generating report: ' + error.message;
+                    }
+                });
+
+                function saveFile(blob, filename) {
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                }
+
+                function debounce(func, wait) {
+                    let timeout;
+                    return function (...args) {
+                        clearTimeout(timeout);
+                        timeout = setTimeout(() => func.apply(this, args), wait);
+                    };
+                }
+
+                // Clear service worker cache on load to prevent 400 Bad Request
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.getRegistrations().then(regs => {
+                        regs.forEach(reg => reg.unregister());
+                        console.log('Service worker unregistered');
+                    }).catch(error => console.error('Error unregistering service worker:', error));
+                }
+            };
+            document.head.appendChild(authScript);
+        };
+        document.head.appendChild(firestoreScript);
+    </script>
+</body>
+</html>

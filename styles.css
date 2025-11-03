@@ -1,0 +1,204 @@
+:root {
+    --primary-color: #1A56DB;
+    --secondary-color: #f8f9fa;
+    --text-color: #333;
+
+    /* Status colors */
+    --status-pending: #fff3cd;
+    --status-pending-text: #856404;
+    --status-served: #d4edda;
+    --status-served-text: #155724;
+    --status-escalated: #f8d7da;
+    --status-escalated-text: #721c24;
+
+    /* Row background variants (lighter) */
+    --row-pending: #fffbe6;
+    --row-served: #e6f4ea;
+    --row-escalated: #f9dede;
+}
+
+body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(180deg, #f5f7fa 0%, #e4e9f0 100%);
+    color: var(--text-color);
+    margin: 0;
+    padding: 0;
+}
+
+.header {
+    background-color: var(--primary-color);
+    color: white;
+    padding: 20px;
+    text-align: center;
+    border-radius: 0 0 10px 10px;
+    position: relative;
+}
+
+.header img {
+    height: 70px;
+    margin: 0 20px;
+}
+
+.logo-left { position: absolute; left: 20px; top: 12px; }
+.logo-right { position: absolute; right: 20px; top: 12px; }
+
+@media (max-width: 768px) {
+    .header img { height: 50px; }
+    .logo-left, .logo-right { top: 15px; }
+}
+
+/* Logged-in banner (Requirement #1) */
+#loggedInBanner {
+    background-color: #e7f3ff;
+    color: #0d6efd;
+    font-weight: 500;
+    padding: 8px 15px;
+    font-size: 0.95rem;
+    border-bottom: 1px solid #dee2e6;
+}
+
+/* Cards & containers */
+.form-container, .card {
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    margin-bottom: 1.5rem;
+}
+
+.card-body { padding: 1.5rem; }
+
+/* Buttons */
+.btn-primary {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+    font-weight: 500;
+}
+
+.btn-primary:hover {
+    background-color: #0d3a9c;
+    border-color: #0d3a9c;
+}
+
+/* Table */
+.table {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.table th {
+    background-color: #f8f9fa;
+    font-weight: 600;
+    color: #495057;
+}
+
+/* KPI Tiles (Requirements #2) */
+.kpi-tile {
+    background: white;
+    padding: 15px;
+    text-align: center;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.kpi-tile:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+}
+
+.kpi-tile strong {
+    display: block;
+    font-size: 0.9rem;
+    color: #6c757d;
+    margin-bottom: 4px;
+}
+
+.kpi-tile p {
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin: 0;
+    color: var(--primary-color);
+}
+
+/* Chart containers */
+.chart-container {
+    max-width: 600px;
+    margin: 25px auto;
+    padding: 15px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+/* Status badges & row colors (Requirement #7) */
+.status-pending,
+.row-pending td {
+    background-color: var(--status-pending) !important;
+    color: var(--status-pending-text) !important;
+}
+
+.status-served,
+.row-served td {
+    background-color: var(--status-served) !important;
+    color: var(--status-served-text) !important;
+}
+
+.status-escalated,
+.row-escalated td {
+    background-color: var(--status-escalated) !important;
+    color: var(--status-escalated-text) !important;
+}
+
+.badge {
+    font-weight: 600;
+    padding: 0.35em 0.65em;
+    font-size: 0.8rem;
+}
+
+/* Modal enhancements */
+.modal-label {
+    font-weight: bold;
+    color: var(--primary-color);
+    margin-bottom: 0.25rem;
+}
+
+.modal-value {
+    color: #333;
+    font-weight: 500;
+}
+
+.section-divider {
+    border-top: 1px solid #dee2e6;
+    margin: 1.5rem 0;
+    padding-top: 1rem;
+}
+
+.audit-history {
+    max-height: 200px;
+    overflow-y: auto;
+    background: #f8f9fa;
+    padding: 10px;
+    border-radius: 5px;
+    font-size: 0.9rem;
+}
+
+.audit-entry {
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px dashed #dee2e6;
+}
+
+.audit-entry:last-child {
+    border-bottom: none;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .container { padding: 10px; }
+    .kpi-tile { font-size: 0.9rem; }
+    .kpi-tile p { font-size: 1.3rem; }
+    .chart-container { max-width: 100%; padding: 10px; }
+    .header h1 { font-size: 1.5rem; }
+    .header p { font-size: 1rem; }
+}
