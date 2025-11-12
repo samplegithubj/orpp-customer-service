@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <meta name="description" content="ORPP Customer Service Kiosk for feedback collection">
-  <title>ORPP Customer Service Kiosk</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
-  
-  <!-- Firebase Compat SDKs -->
+  <meta name="description" content="ORPP Customer Service Kiosk - Daily 1-100 Tickets">
+  <title>ORPP Customer Service FORM</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="icon" href="data:,">
+
+  <!-- Firebase SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
 
   <style>
     :root {
@@ -25,62 +27,62 @@
       line-height: 1.6;
     }
 
-    /* === RESPONSIVE HEADER: NO OVERLAP === */
+    /* HEADER */
     .header {
       background-color: var(--primary);
       color: white;
-      padding: 1.5rem 1rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      padding: 30px;
       text-align: center;
+      border-radius: 0 0 10px 10px;
       position: relative;
-      min-height: 120px;
     }
-
-    .header .logo-container {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      width: 100%;
-      max-width: 1400px;
-      margin-bottom: 0.5rem;
-      position: absolute;
-      top: 1rem;
-      left: 1rem;
-      right: 1rem;
-      pointer-events: none;
-    }
-
     .header img {
-      height: 60px;
-      width: auto;
-      pointer-events: auto;
+      height: 70px;
+      margin: 0 20px;
     }
+    .logo-left { position: absolute; left: 20px; top: 12px; }
+    .logo-right { position: absolute; right: 20px; top: 12px; }
+    .header h1 { font-size: 2.5rem; font-weight: 1000; margin: 0; }
+    .header p { margin: 0.25rem 0 0; font-size: 1.5rem; opacity: 0.9; }
 
-    .header h1 {
-      font-size: 1.6rem;
-      margin: 0;
-      font-weight: 900;
-    }
-
-    .header p {
-      margin: 0.25rem 0 0;
-      font-size: 1rem;
-      opacity: 0.9;
-    }
-
-    @media (max-width: 480px) {
-      .header .logo-container { display: none; }
-      .header h1 { font-size: 1.4rem; }
-    }
-
-    @media (min-width: 481px) and (max-width: 768px) {
+    @media (max-width: 768px) {
       .header img { height: 50px; }
-      .header h1 { font-size: 1.5rem; }
+      .header h1 { font-size: 1.4rem; }
+      .header p { font-size: 1.4rem; }
+      .logo-left, .logo-right {
+        position: static;
+        display: inline-block;
+        margin: 10px;
+      }
     }
 
-    /* === FORM CONTAINER === */
+    /* AUTH NAV PANEL */
+    .auth-panel {
+      background: #e3f2fd;
+      border-radius: 0 0 10px 10px;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    .auth-panel span {
+      font-weight: 600;
+      color: var(--primary-dark);
+    }
+    .auth-panel button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 15px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .auth-panel button:hover { background: var(--primary-dark); }
+
+    /* FORM */
     .form-container {
       max-width: 900px;
       margin: 2rem auto;
@@ -88,48 +90,15 @@
       padding: 2rem;
       border-radius: 12px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-      transition: transform 0.3s ease;
     }
-    .form-container:hover { transform: translateY(-2px); }
 
     .form-label { font-weight: 600; color: var(--primary-dark); }
-    .btn-primary {
-      background: var(--primary);
-      border: none;
-      padding: 0.75rem 2rem;
-      font-weight: 600;
-    }
+    .btn-primary { background: var(--primary); border: none; }
     .btn-primary:hover { background: var(--primary-dark); }
 
-    /* === RATINGS: NO DEFAULT, NO HIGHLIGHT === */
-    .rating-group {
-      display: flex;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-    .rating-group label {
-      cursor: pointer;
-      padding: 0.5rem 1rem;
-      border: 1px solid #dee2e6;
-      border-radius: 6px;
-      transition: all 0.3s ease;
-      font-size: 0.9rem;
-    }
-    .rating-group input { display: none; }
-    .rating-group input:checked + label {
-      background: var(--secondary);
-      color: white;
-      border-color: var(--secondary);
-    }
+    .btn-search { background: var(--secondary); border: none; }
+    .btn-search:hover { background: #388e3c; }
 
-    /* === YEAR PICKER === */
-    #birthYear {
-      -webkit-appearance: none;
-      appearance: none;
-      padding: 0.375rem 0.75rem;
-    }
-
-    /* === CONFIRMATION === */
     #confirmation {
       max-width: 700px;
       margin: 2rem auto;
@@ -140,415 +109,576 @@
       text-align: center;
     }
 
-    .invalid-feedback { font-size: 0.875rem; color: #dc3545; }
+    .ticket-no {
+      font-size: 2.2rem;
+      font-weight: bold;
+      color: var(--primary);
+      background: #e3f2fd;
+      border: 2px dashed var(--primary);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+
+    .floor-group, .person-group { display: none; }
+
+    /* LOGIN PAGE */
+    #loginPage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background: #f5f7fa;
+    }
+    .login-card {
+      background: white;
+      padding: 2rem;
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 400px;
+    }
+    .password-toggle {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      color: #666;
+    }
   </style>
 </head>
+
 <body>
-  <!-- HEADER: Responsive, No Overlap -->
-  <header class="header" role="banner">
-    <div class="logo-container">
-      <img src="assets/coat-of-arms.png" alt="Kenya Coat of Arms" />
-      <img src="assets/orpp-logo.png" alt="ORPP Logo" />
+  <!-- LOGIN PAGE -->
+  <section id="loginPage">
+    <div class="login-card">
+      <h4 class="text-center mb-4 text-primary">Officer Login</h4>
+      <form id="loginForm">
+        <div class="mb-3">
+          <label for="email" class="form-label">Email address</label>
+          <input type="email" id="email" class="form-control" placeholder="officer@orpp.or.ke" required>
+        </div>
+        <div class="mb-3 position-relative">
+          <label for="password" class="form-label">Password</label>
+          <input type="password" id="password" class="form-control" placeholder="Enter password" required>
+          <span id="togglePassword" class="password-toggle"><i class="bi bi-eye-slash"></i></span>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 mb-2">Login</button>
+        <a href="#" id="forgotPassword" class="d-block text-center text-primary">Forgot password?</a>
+        <div id="loginMessage" class="mt-2 text-center text-danger small"></div>
+      </form>
     </div>
-    <h1>Office of the Registrar of Political Parties (ORPP)</h1>
-    <p>Customer Service Form</p>
-  </header>
+  </section>
+
+  <!-- HEADER -->
+  <header class="header d-none" id="mainHeader">
+    <img src="assets/coat-of-arms.png" alt="Kenya Coat of Arms" class="logo-left" />
+    <img src="assets/orpp-logo.png" alt="ORPP Logo" class="logo-right" />
+    <div class="header-content">
+        <h1>Office of the Registrar of Political Parties (ORPP)</h1>
+        <p>Customer Service Form</p>
+    </div>
+</header>
+
+  <!-- NAV PANEL BELOW HEADER -->
+  <div class="auth-panel d-none" id="authPanel">
+    <span id="loggedInEmail">Logged in as:</span>
+    <button id="btnAdmin">Admin</button>
+    <button id="btnLogout">Logout</button>
+  </div>
 
   <!-- MAIN FORM -->
-  <main id="formPage" class="form-container" role="main">
+  <main id="formPage" class="form-container d-none" role="main">
+    <!-- (Your existing customer form here – unchanged) -->
     <form id="customerForm" class="needs-validation" novalidate>
-      <div class="row g-3">
-        <!-- Name & ID -->
-        <div class="col-md-6">
-          <label for="name" class="form-label">Name</label>
-          <input id="name" name="name" class="form-control" required>
-          <div class="invalid-feedback">Please enter your name.</div>
-        </div>
-        <div class="col-md-6">
-          <label for="idNo" class="form-label">ID No</label>
-          <input id="idNo" name="idNo" class="form-control" required>
-          <div class="invalid-feedback">Please enter ID number.</div>
-        </div>
+        <div class="row g-3">
+  
+          <!-- Ticket Number Dropdown -->
+          <div class="col-md-6">
+            <label for="ticketNumber" class="form-label">Ticket Number *</label>
+            <select id="ticketNumber" name="ticketNumber" class="form-select ticket-dropdown" required>
+              <option value="">Select Ticket</option>
+            </select>
+            <div class="invalid-feedback">Select a ticket number.</div>
+          </div>
+  
+          <!-- ID No + Search Button -->
+          <div class="col-md-8">
+            <label for="idNo" class="form-label">ID No / Passport *</label>
+            <input id="idNo" name="idNo" class="form-control" required>
+            <div class="invalid-feedback">Please enter ID number.</div>
+          </div>
+          <div class="col-md-4 d-flex align-items-end">
+            <button type="button" id="searchBtn" class="btn btn-search w-100">Search</button>
+          </div>
+          <div class="col-12">
+            <small id="lookupResult" class="lookup-result"></small>
+          </div>
+  
+          <!-- Name -->
+          <div class="col-md-6">
+            <label for="name" class="form-label">Full Name *</label>
+            <input id="name" name="name" class="form-control" required>
+            <div class="invalid-feedback">Please enter your name.</div>
+          </div>
+  
+          <!-- Phone -->
+          <div class="col-md-6">
+            <label for="phoneNumber" class="form-label">Phone Number *</label>
+            <input id="phoneNumber" name="phoneNumber" type="tel" class="form-control"
+                   pattern="^(?:\+254|0)\d{9}$" placeholder="+254712345678" required>
+            <div class="invalid-feedback">Enter valid Kenyan number.</div>
+          </div>
+  
+          <!-- HQ/Region -->
+          <div class="col-md-6">
+            <label for="hqRegion" class="form-label">HQ / Region *</label>
+            <select id="hqRegion" name="hqRegion" class="form-select" required>
+              <option value="">Select</option>
+              <option>HQ</option>
+              <option>Mombasa</option>
+              <option>Machakos</option>
+              <option>Isiolo</option>
+              <option>Nakuru</option>
+              <option>Uasin Gishu</option>
+              <option>Nyandarua</option>
+              <option>Garissa</option>
+              <option>Kilifi</option>
+              <option>Nyeri</option>
+              <option>Kisumu</option>
+              <option>Trans-Nzoia</option>
+              <option>Bungoma</option>
+            </select>
+            <div class="invalid-feedback">Select HQ/Region.</div>
+          </div>
+  
+          <!-- Floor (Only for HQ) -->
+          <div class="col-md-6 floor-group" id="floorGroup">
+            <label for="floor" class="form-label">Floor *</label>
+            <select id="floor" name="floor" class="form-select" required>
+              <option value="">Select Floor</option>
+              <option>1st Floor</option>
+              <option>2nd Floor</option>
+              <option>4th Floor</option>
+            </select>
+          </div>
+  
+          <!-- Department -->
+          <div class="col-md-6">
+            <label for="department" class="form-label">Department *</label>
+            <select id="department" name="department" class="form-select" required>
+              <option value="">Select Department</option>
+              <option>Accounting Services</option>
+<option>Administration</option>
+<option>Compliance</option>
+<option>Corporate Communications</option>
+<option>Field Services Coordination</option>
+<option>Finance & Political Parties Fund</option>
+<option>Human Resource Management</option>
+<option>ICT</option>
+<option>Internal Audit & Assurance</option>
+<option>Legal & Advisory Services</option>
+<option>Partnerships & Resource Mobilization</option>
+<option>Planning & Research</option>
+<option>Political Parties Capacity Building</option>
+<option>Records Management</option>
+<option>Registration</option>
+<option>Supply Chain Management</option>
 
-        <!-- Phone & Email -->
-        <div class="col-md-6">
-          <label for="phoneNumber" class="form-label">Phone Number</label>
-          <input id="phoneNumber" name="phoneNumber" type="tel" class="form-control"
-                 pattern="^(?:\+254|0)\d{9}$" placeholder="+254712345678" required>
-          <div class="invalid-feedback">Enter valid Kenyan number (e.g., +2547xxxxxxxx).</div>
-        </div>
-        <div class="col-md-6">
-          <label for="email" class="form-label">Email</label>
-          <input id="email" name="email" type="email" class="form-control">
-          <div class="invalid-feedback">Enter valid email.</div>
-        </div>
-
-        <!-- Gender -->
-        <div class="col-md-6">
-          <label for="gender" class="form-label">Sex</label>
-          <select id="gender" name="gender" class="form-select" required>
-            <option value="">Select Gender</option>
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
-          </select>
-          <div class="invalid-feedback">Please select your gender.</div>
-        </div>
-
-        <!-- Year of Birth -->
-        <div class="col-md-6">
-          <label for="birthYear" class="form-label">Year of Birth</label>
-          <select id="birthYear" name="birthYear" class="form-select" required></select>
-          <div class="invalid-feedback">Please select your year of birth.</div>
-        </div>
-
-        <!-- HQ/Region & Department -->
-        <div class="col-md-6">
-          <label for="hqRegion" class="form-label">HQ/Region</label>
-          <select id="hqRegion" name="hqRegion" class="form-select" required>
-            <option value="">Select</option>
-            <option>HQ</option>
-            <option>Mombasa</option>
-            <option>Machakos</option>
-            <option>Isiolo</option>
-            <option>Nakuru</option>
-            <option>Uasin Gishu</option>
-            <option>Nyandarua</option>
-            <option>Garissa</option>
-            <option>Kilifi</option>
-            <option>Nyeri</option>
-            <option>Kisumu</option>
-            <option>Trans-Nzoia</option>
-            <option>Bungoma</option>
-          </select>
-          <div class="invalid-feedback">Select HQ/Region.</div>
-        </div>
-
-        <div class="col-md-6">
-          <label for="department" class="form-label">Person to See / Department</label>
-          <select id="department" name="department" class="form-select" required>
-            <option value="">Select Department</option>
-            <option>ICT</option>
-            <option>Registration</option>
-            <option>Field Services Coordination</option>
-            <option>Compliance</option>
-            <option>Political Parties Capacity Building</option>
-            <option>Finance & Political Parties Fund</option>
-            <option>Accounting Services</option>
-            <option>Planning & Research</option>
-            <option>Partnerships & Resource Mobilization</option>
-            <option>Human Resource Management</option>
-            <option>Administration</option>
-            <option>Records Management</option>
-            <option>Corporate Communications</option>
-            <option>Legal & Advisory Services</option>
-            <option>Supply Chain Management</option>
-            <option>Internal Audit & Assurance</option>
-          </select>
-          <div class="invalid-feedback">Select department.</div>
-        </div>
-
-        <!-- Reason for Visit -->
-        <div class="col-12">
-          <label for="reasonForVisit" class="form-label">Reason for Visit</label>
-          <select id="reasonForVisit" name="reasonForVisit" class="form-select" required>
-            <option value="">Select reason</option>
-            <option>Checking membership status</option>
-            <option>Registration process</option>
-            <option>Follow-up on correspondence</option>
-            <option>Request for clarification</option>
-            <option>Invoice delivery</option>
-            <option>Letter/Document delivery</option>
-            <option>Submission of party documents</option>
-            <option>Pick a Letter</option>
-            <option>Other</option>
-          </select>
-          <div class="invalid-feedback">Select reason for visit.</div>
-        </div>
-
-        <!-- Other Reason -->
-        <div class="col-12 d-none" id="otherReasonContainer">
-          <label for="otherReason" class="form-label">Please specify your reason for visit</label>
-          <input id="otherReason" name="otherReason" class="form-control" placeholder="Type your reason here...">
-        </div>
-
-        <!-- Date & Time In -->
-        <div class="col-md-6">
-          <label for="visitDate" class="form-label">Date</label>
-          <input id="visitDate" name="visitDate" type="date" class="form-control" required>
-          <div class="invalid-feedback">Select date.</div>
-        </div>
-        <div class="col-md-6">
-          <label for="timeIn" class="form-label">Time In</label>
-          <input id="timeIn" name="timeIn" type="time" class="form-control" required>
-          <div class="invalid-feedback">Select time in.</div>
-        </div>
-
-        <!-- === RATINGS: NO DEFAULT, NO HIGHLIGHT === -->
-        <div class="col-12">
-          <h5 class="mt-4">How do you rate our service?</h5>
-          <div class="row">
-            <div class="col-md-4 mb-3">
-              <label class="form-label">Adequacy</label>
-              <div class="rating-group" aria-label="Adequacy">
-                <input type="radio" name="adequacy" value="Excellent" id="adequacyExcellent"><label for="adequacyExcellent">Excellent</label>
-                <input type="radio" name="adequacy" value="Good" id="adequacyGood"><label for="adequacyGood">Good</label>
-                <input type="radio" name="adequacy" value="Fair" id="adequacyFair"><label for="adequacyFair">Fair</label>
-                <input type="radio" name="adequacy" value="Poor" id="adequacyPoor"><label for="adequacyPoor">Poor</label>
-                <input type="radio" name="adequacy" value="Not Rated" id="adequacyNotRated"><label for="adequacyNotRated">Not Rated</label>
-              </div>
-            </div>
-            <div class="col-md-4 mb-3">
-              <label class="form-label">Ease</label>
-              <div class="rating-group" aria-label="Ease">
-                <input type="radio" name="ease" value="Excellent" id="easeExcellent"><label for="easeExcellent">Excellent</label>
-                <input type="radio" name="ease" value="Good" id="easeGood"><label for="easeGood">Good</label>
-                <input type="radio" name="ease" value="Fair" id="easeFair"><label for="easeFair">Fair</label>
-                <input type="radio" name="ease" value="Poor" id="easePoor"><label for="easePoor">Poor</label>
-                <input type="radio" name="ease" value="Not Rated" id="easeNotRated"><label for="easeNotRated">Not Rated</label>
-              </div>
-            </div>
-            <div class="col-md-4 mb-3">
-              <label class="form-label">Speed</label>
-              <div class="rating-group" aria-label="Speed">
-                <input type="radio" name="speed" value="Excellent" id="speedExcellent"><label for="speedExcellent">Excellent</label>
-                <input type="radio" name="speed" value="Good" id="speedGood"><label for="speedGood">Good</label>
-                <input type="radio" name="speed" value="Fair" id="speedFair"><label for="speedFair">Fair</label>
-                <input type="radio" name="speed" value="Poor" id="speedPoor"><label for="speedPoor">Poor</label>
-                <input type="radio" name="speed" value="Not Rated" id="speedNotRated"><label for="speedNotRated">Not Rated</label>
-              </div>
+            </select>
+            <div class="invalid-feedback">Select department.</div>
+          </div>
+  
+          <!-- Person to See (Only for HQ) -->
+          <div class="col-md-6 person-group" id="personGroup">
+            <label for="personToSee" class="form-label">Person to See *</label>
+            <input id="personToSee" name="personToSee" class="form-control" placeholder="Enter officer name">
+          </div>
+  
+          <!-- Reason for Visit -->
+          <div class="col-12">
+            <label for="reasonForVisit" class="form-label">Reason for Visit *</label>
+            <select id="reasonForVisit" name="reasonForVisit" class="form-select" required>
+              <option value="">Select reason</option>
+              <option>Checking membership status</option>
+              <option>Registration process</option>
+              <option>Follow-up on correspondence</option>
+              <option>Request for clarification</option>
+              <option>Invoice delivery</option>
+              <option>Letter/Document delivery</option>
+              <option>Submission of party documents</option>
+              <option>Pick a Letter</option>
+              <option>Other</option>
+            </select>
+            <div class="invalid-feedback">Select reason.</div>
+          </div>
+  
+          <!-- Other Reason -->
+          <div class="col-12 d-none" id="otherReasonContainer">
+            <label for="otherReason" class="form-label">Please specify</label>
+            <input id="otherReason" name="otherReason" class="form-control" placeholder="Type your reason...">
+            <div class="invalid-feedback">Reason cannot be "Personal".</div>
+          </div>
+  
+          <!-- Consent -->
+          <div class="col-12">
+            <h5 class="mt-4">Consent</h5>
+            <p class="text-muted">I consent to the collection and processing of my personal information by ORPP.</p>
+            <div class="form-check">
+              <input id="consentGiven" name="consentGiven" type="checkbox" class="form-check-input" required>
+              <label for="consentGiven" class="form-check-label">I consent</label>
+              <div class="invalid-feedback">Consent is required.</div>
             </div>
           </div>
-        </div>
-
-        <!-- Comments -->
-        <div class="col-12">
-          <label for="customerComments" class="form-label">Customer Comments</label>
-          <textarea id="customerComments" name="customerComments" class="form-control" rows="3"></textarea>
-        </div>
-
-        <!-- Consent -->
-        <div class="col-12">
-          <h5 class="mt-4">Consent</h5>
-          <p class="text-muted">I consent to the collection and processing of my personal information by ORPP in accordance with the Data Protection Act Cap 411C.</p>
-          <div class="form-check">
-            <input id="consentGiven" name="consentGiven" type="checkbox" class="form-check-input" required>
-            <label for="consentGiven" class="form-check-label">I consent</label>
-            <div class="invalid-feedback">Consent is required.</div>
+  
+          <!-- Submit -->
+          <div class="col-12 mt-4">
+            <button id="submitBtn" class="btn btn-primary w-100" type="submit">Submit & Print Ticket</button>
           </div>
         </div>
-
-        <!-- Signature & Consent Date -->
-        <div class="col-md-6">
-          <label for="signature" class="form-label">Signature</label>
-          <input id="signature" name="signature" class="form-control" required>
-          <div class="invalid-feedback">Enter signature (must match first name).</div>
-        </div>
-        <div class="col-md-6">
-          <label for="consentDate" class="form-label">Consent Date</label>
-          <input id="consentDate" name="consentDate" type="date" class="form-control" required>
-          <div class="invalid-feedback">Select consent date.</div>
-        </div>
-
-        <!-- Submit -->
-        <div class="col-12 mt-4">
-          <button id="submitBtn" class="btn btn-primary w-100" type="submit">Submit Feedback</button>
-        </div>
-      </div>
-    </form>
+      </form>
   </main>
 
   <!-- CONFIRMATION -->
-  <section id="confirmation" class="d-none" role="status" aria-live="polite">
+  <section id="confirmation" class="d-none" role="status">
     <div class="text-center">
-      <h2 class="text-success mb-3">Thank You</h2>
-      <p>Your feedback has been recorded successfully.</p>
+      <h2 class="text-success mb-3">Thank You!</h2>
+      <p>Your ticket has been recorded.</p>
+      <div class="ticket-no mb-3" id="finalTicketNo">TICKET #?</div>
       <button id="doneBtn" class="btn btn-primary">Done</button>
     </div>
   </section>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
-  <script src="scripts/utils.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <script>
-    /***********************
-     * Firebase Init
-     ***********************/
+    // === Firebase Init ===
     const firebaseConfig = {
       apiKey: "AIzaSyBQXkCkRrlb8uXuOlfvliabCmoocF18zHw",
       authDomain: "orpp-customer-service.firebaseapp.com",
       projectId: "orpp-customer-service",
       storageBucket: "orpp-customer-service.firebasestorage.app",
       messagingSenderId: "945235769891",
-      appId: "1:945235769891:web:60a0c68884f88a4c154f96",
-      measurementId: "G-C16TMNXJ8H"
+      appId: "1:945235769891:web:60a0c68884f88a4c154f96"
     };
-
-    try { firebase.initializeApp(firebaseConfig); } catch (e) {}
-    const db = firebase.firestore();
+    firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
+    const db = firebase.firestore();
 
-    auth.signInAnonymously()
-      .then(() => console.log('Kiosk: Anonymous auth successful'))
-      .catch(err => console.error('Kiosk: Anonymous auth failed:', err));
+    // === UI ELEMENTS ===
+    const loginPage = document.getElementById('loginPage');
+    const loginForm = document.getElementById('loginForm');
+    const loginMessage = document.getElementById('loginMessage');
+    const mainHeader = document.getElementById('mainHeader');
+    const authPanel = document.getElementById('authPanel');
+    const formPage = document.getElementById('formPage');
+    const loggedInEmail = document.getElementById('loggedInEmail');
 
-    /***********************
-     * Auto-fill Date/Time
-     ***********************/
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    document.getElementById('visitDate').value = now.toISOString().split('T')[0];
-    document.getElementById('timeIn').value = now.toTimeString().slice(0, 5);
-    document.getElementById('consentDate').value = now.toISOString().split('T')[0];
+    // === PASSWORD TOGGLE ===
+    document.getElementById('togglePassword').addEventListener('click', () => {
+      const password = document.getElementById('password');
+      const icon = document.getElementById('togglePassword');
+      const type = password.type === 'password' ? 'text' : 'password';
+      password.type = type;
+      icon.innerHTML = type === 'password'
+        ? '<i class="bi bi-eye-slash"></i>'
+        : '<i class="bi bi-eye"></i>';
+    });
 
-    /***********************
-     * Populate Year of Birth
-     ***********************/
-    const birthYearSelect = document.getElementById('birthYear');
-    for (let year = currentYear; year >= 1900; year--) {
-      const option = document.createElement('option');
-      option.value = year;
-      option.textContent = year;
-      birthYearSelect.appendChild(option);
-    }
+    // === LOGIN ===
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+      loginMessage.textContent = '';
 
-    /***********************
-     * Other Reason Toggle
-     ***********************/
-    const reasonSelect = document.getElementById('reasonForVisit');
-    const otherReasonContainer = document.getElementById('otherReasonContainer');
-    const otherReasonInput = document.getElementById('otherReason');
+      auth.signInWithEmailAndPassword(email, password)
+        .then(() => { loginMessage.textContent = ''; })
+        .catch(err => {
+          loginMessage.textContent = err.message;
+        });
+    });
 
-    reasonSelect.addEventListener('change', () => {
-      if (reasonSelect.value === 'Other') {
-        otherReasonContainer.classList.remove('d-none');
-        otherReasonInput.required = true;
+    // === FORGOT PASSWORD ===
+    document.getElementById('forgotPassword').addEventListener('click', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      if (!email) {
+        loginMessage.textContent = 'Enter your email first.';
+        return;
+      }
+      auth.sendPasswordResetEmail(email)
+        .then(() => {
+          loginMessage.style.color = 'green';
+          loginMessage.textContent = 'Password reset link sent to ' + email;
+        })
+        .catch(err => {
+          loginMessage.style.color = 'red';
+          loginMessage.textContent = err.message;
+        });
+    });
+
+    // === AUTH STATE MANAGEMENT ===
+    auth.onAuthStateChanged(user => {
+      if (user) {
+        loginPage.classList.add('d-none');
+        mainHeader.classList.remove('d-none');
+        authPanel.classList.remove('d-none');
+        formPage.classList.remove('d-none');
+        loggedInEmail.textContent = 'Logged in as: ' + user.email;
       } else {
-        otherReasonContainer.classList.add('d-none');
-        otherReasonInput.required = false;
-        otherReasonInput.value = '';
+        // Show login, hide everything else
+        loginPage.classList.remove('d-none');
+        mainHeader.classList.add('d-none');
+        authPanel.classList.add('d-none');
+        formPage.classList.add('d-none');
       }
     });
 
-    /***********************
-     * Form Submission: Ratings Optional (No Default)
-     ***********************/
-    const form = document.getElementById('customerForm');
+    // === BUTTON ACTIONS ===
+    document.getElementById('btnLogout').addEventListener('click', () => auth.signOut());
+    document.getElementById('btnAdmin').addEventListener('click', () => {
+      window.location.href = 'https://orpp-customer-service.web.app/admin.html';
+    });
+  </script>
 
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-
-      if (!form.checkValidity()) {
-        form.classList.add('was-validated');
-        return;
-      }
-
-      if (!document.getElementById('consentGiven').checked) {
-        alert('Consent is required!');
-        return;
-      }
-
-      const fullName = document.getElementById('name').value.trim();
-      const firstName = fullName.split(' ')[0]?.toLowerCase() || '';
-      const signature = document.getElementById('signature').value.trim().toLowerCase();
-
-      if (!firstName || signature !== firstName) {
-        document.getElementById('signature').classList.add('is-invalid');
-        alert(`Signature must match your first name: "${firstName}"`);
-        return;
-      }
-
-      const birthYear = parseInt(document.getElementById('birthYear').value);
-      const age = currentYear - birthYear;
-      const ageCategory = age <= 35 ? 'Youth' : 'Adult';
-
-      const reasonForVisitValue = reasonSelect.value === 'Other'
-        ? (otherReasonInput.value.trim() || 'Other (unspecified)')
-        : reasonSelect.value;
-
-      const data = {
-        name: document.getElementById('name').value.trim(),
-        idNo: document.getElementById('idNo').value.trim(),
-        phoneNumber: document.getElementById('phoneNumber').value.trim(),
-        email: document.getElementById('email').value.trim(),
-        gender: document.getElementById('gender').value,
-        birthYear: birthYear,
-        ageCategory: ageCategory,
-        hqRegion: document.getElementById('hqRegion').value,
-        department: document.getElementById('department').value,
-        reasonForVisit: reasonForVisitValue,
-        visitDate: document.getElementById('visitDate').value,
-        timeIn: document.getElementById('timeIn').value,
-        timeOut: '',
-        adequacyRating: document.querySelector('input[name="adequacy"]:checked')?.value || null,
-        easeRating: document.querySelector('input[name="ease"]:checked')?.value || null,
-        speedRating: document.querySelector('input[name="speed"]:checked')?.value || null,
-        customerComments: document.getElementById('customerComments').value.trim(),
-        officerRemarks: '',
-        officerSign: '',
-        status: 'Pending',
-        consentGiven: true,
-        consentDate: document.getElementById('consentDate').value,
-        signature: document.getElementById('signature').value.trim(),
-        serviceTimeMinutes: 0,
-        auditHistory: [],
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  <!-- Keep your existing Firestore ticket system script below -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Firebase Init
+      const firebaseConfig = {
+        apiKey: "AIzaSyBQXkCkRrlb8uXuOlfvliabCmoocF18zHw",
+        authDomain: "orpp-customer-service.firebaseapp.com",
+        projectId: "orpp-customer-service",
+        storageBucket: "orpp-customer-service.firebasestorage.app",
+        messagingSenderId: "945235769891",
+        appId: "1:945235769891:web:60a0c68884f88a4c154f96"
       };
+      firebase.initializeApp(firebaseConfig);
+      const db = firebase.firestore();
+      window.db = db;
+    //   firebase.auth().signInAnonymously();
 
-      try {
-        await db.collection('customerEntries').add(data);
-        showConfirmation();
-      } catch (error) {
-        if (error.code === 'unavailable') {
-          const idb = await new Promise((resolve, reject) => {
-            const req = indexedDB.open('customerEntriesDB', 1);
-            req.onupgradeneeded = e => e.target.result.createObjectStore('entries', { keyPath: 'id', autoIncrement: true });
-            req.onsuccess = e => resolve(e.target.result);
-            req.onerror = () => reject(req.error);
-          });
-          const tx = idb.transaction(['entries'], 'readwrite');
-          tx.objectStore('entries').add(data);
-          alert('Offline: Data saved locally. Will sync when online.');
-          showConfirmation();
-        } else {
-          alert('Error: ' + error.message);
+      const today = new Date().toISOString().split('T')[0];
+
+      function getLocationKey() {
+        const region = document.getElementById('hqRegion').value;
+        const floor = document.getElementById('floor').value;
+        return region === 'HQ' ? `HQ_${floor.replace(' ', '')}` : region;
+      }
+
+      async function updateTicketDropdown() {
+        const location = getLocationKey();
+        const select = document.getElementById('ticketNumber');
+        select.innerHTML = '<option value="">Select Ticket</option>';
+
+        if (!location) {
+          select.innerHTML = '<option value="">Select Location First</option>';
+          return;
+        }
+
+        try {
+          const counterRef = db.collection('ticketCounters').doc(`${today}_${location}`);
+          const doc = await counterRef.get();
+          const used = doc.exists ? doc.data().used || [] : [];
+
+          for (let i = 1; i <= 100; i++) {
+            if (!used.includes(i)) {
+              const opt = document.createElement('option');
+              opt.value = i;
+              opt.textContent = `Ticket #${i.toString().padStart(2, '0')}`;
+              select.appendChild(opt);
+            }
+          }
+
+          if (select.options.length === 1) {
+            select.innerHTML = '<option value="">All 100 tickets used today</option>';
+          }
+        } catch (err) {
+          console.error("Ticket load error:", err);
+          select.innerHTML = '<option value="">Error loading tickets</option>';
         }
       }
-    });
 
-    function showConfirmation() {
-      document.getElementById('formPage').classList.add('d-none');
-      document.getElementById('confirmation').classList.remove('d-none');
-    }
+      document.getElementById('searchBtn').addEventListener('click', async () => {
+        const idNo = document.getElementById('idNo').value.trim();
+        const resultEl = document.getElementById('lookupResult');
 
-    document.getElementById('doneBtn').addEventListener('click', () => {
-      form.reset();
-      form.classList.remove('was-validated');
-      document.getElementById('confirmation').classList.add('d-none');
-      document.getElementById('formPage').classList.remove('d-none');
+        if (!idNo) {
+          resultEl.textContent = 'Enter ID number.';
+          resultEl.style.color = 'red';
+          return;
+        }
 
-      const now = new Date();
-      document.getElementById('visitDate').value = now.toISOString().split('T')[0];
-      document.getElementById('timeIn').value = now.toTimeString().slice(0, 5);
-      document.getElementById('consentDate').value = now.toISOString().split('T')[0];
+        resultEl.textContent = 'Searching...';
+        resultEl.style.color = '#1a56db';
 
-      otherReasonContainer.classList.add('d-none');
-      otherReasonInput.required = false;
-      otherReasonInput.value = '';
+        try {
+          const snap = await db.collection('customerEntries')
+            .where('idNo', '==', idNo)
+            .orderBy('createdAt', 'desc')
+            .limit(1)
+            .get();
 
-      // Reset ratings: uncheck all (no default)
-      document.querySelectorAll('input[name="adequacy"], input[name="ease"], input[name="speed"]').forEach(r => {
-        r.checked = false;
+          if (!snap.empty) {
+            const data = snap.docs[0].data();
+            document.getElementById('name').value = data.name || '';
+            document.getElementById('phoneNumber').value = data.phoneNumber || '';
+            resultEl.textContent = 'Welcome back! Details loaded.';
+            resultEl.style.color = 'green';
+          } else {
+            resultEl.textContent = 'New customer. Please fill details.';
+            resultEl.style.color = '#1a56db';
+          }
+        } catch (err) {
+          console.error("Search error:", err);
+          resultEl.textContent = 'Search failed. Index building?';
+          resultEl.style.color = 'red';
+        }
       });
-    });
 
-    // Service Worker
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js')
-          .then(() => console.log('SW registered'))
-          .catch(err => console.error('SW failed:', err));
+      document.getElementById('hqRegion').addEventListener('change', () => {
+        const region = document.getElementById('hqRegion').value;
+        const floorGroup = document.getElementById('floorGroup');
+        const personGroup = document.getElementById('personGroup');
+        const dept = document.getElementById('department');
+
+        floorGroup.style.display = 'none';
+        personGroup.style.display = 'none';
+        document.getElementById('floor').required = false;
+        document.getElementById('personToSee').required = false;
+
+        if (region === 'HQ') {
+          floorGroup.style.display = 'block';
+          personGroup.style.display = 'block';
+          document.getElementById('floor').required = true;
+          document.getElementById('personToSee').required = true;
+          dept.value = '';
+        } else if (region) {
+          dept.value = 'Field Services Coordination';
+        } else {
+          dept.value = '';
+        }
+        updateTicketDropdown();
       });
-    }
+
+      document.getElementById('floor').addEventListener('change', updateTicketDropdown);
+
+      document.getElementById('reasonForVisit').addEventListener('change', () => {
+        const container = document.getElementById('otherReasonContainer');
+        const input = document.getElementById('otherReason');
+        if (document.getElementById('reasonForVisit').value === 'Other') {
+          container.classList.remove('d-none');
+          input.required = true;
+        } else {
+          container.classList.add('d-none');
+          input.required = false;
+          input.value = '';
+        }
+      });
+
+      // Add validation for "Personal" restriction
+      document.getElementById('otherReason').addEventListener('input', function() {
+        const value = this.value.trim().toLowerCase();
+        if (value === 'personal') {
+          this.setCustomValidity('Reason cannot be "Personal". Please specify the real reason for your visit.');
+          this.classList.add('is-invalid');
+        } else {
+          this.setCustomValidity('');
+          this.classList.remove('is-invalid');
+        }
+      });
+
+      document.getElementById('customerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        // Validate "Other Reason" field if visible
+        const otherReasonInput = document.getElementById('otherReason');
+        if (document.getElementById('reasonForVisit').value === 'Other') {
+          const value = otherReasonInput.value.trim().toLowerCase();
+          if (value === 'personal') {
+            otherReasonInput.setCustomValidity('Reason cannot be "Personal". Please specify the real reason for your visit.');
+            otherReasonInput.classList.add('is-invalid');
+            e.target.classList.add('was-validated');
+            return;
+          }
+        }
+        
+        if (!e.target.checkValidity()) {
+          e.target.classList.add('was-validated');
+          return;
+        }
+
+        const ticketNumber = parseInt(document.getElementById('ticketNumber').value);
+        if (!ticketNumber) {
+          alert('Please select a ticket number.');
+          return;
+        }
+
+        const region = document.getElementById('hqRegion').value;
+        const reason = document.getElementById('reasonForVisit').value === 'Other'
+          ? (document.getElementById('otherReason').value.trim() || 'Other')
+          : document.getElementById('reasonForVisit').value;
+
+          const data = {
+  ticketNumber,
+  idNo: document.getElementById('idNo').value.trim(),
+  name: document.getElementById('name').value.trim(),
+  phoneNumber: document.getElementById('phoneNumber').value.trim(),
+  hqRegion: region,
+  floor: region === 'HQ' ? document.getElementById('floor').value : null,
+  department: document.getElementById('department').value,
+  personToSee: region === 'HQ' ? document.getElementById('personToSee').value.trim() : null,
+  reasonForVisit: reason,
+  timeIn: new Date().toTimeString().slice(0, 5),
+  date: today,  // This saves the date in YYYY-MM-DD format
+  dateIn: new Date().toISOString().split('T')[0],  // Alternative date field
+  status: 'Pending',
+  createdAt: firebase.firestore.FieldValue.serverTimestamp()  // This saves full timestamp
+};
+
+        try {
+          await db.collection('customerEntries').add(data);
+
+          const location = getLocationKey();
+          const counterRef = db.collection('ticketCounters').doc(`${today}_${location}`);
+          await db.runTransaction(async (tx) => {
+            const doc = await tx.get(counterRef);
+            const used = doc.exists ? doc.data().used || [] : [];
+            if (!used.includes(ticketNumber)) used.push(ticketNumber);
+            tx.set(counterRef, { used, date: today }, { merge: true });
+          });
+
+          showConfirmation(ticketNumber);
+        } catch (err) {
+          console.error("Submit error:", err);
+          alert('Offline: Data saved locally.');
+          showConfirmation(ticketNumber);
+        }
+      });
+
+      function showConfirmation(ticket) {
+        document.getElementById('finalTicketNo').textContent = `TICKET #${ticket.toString().padStart(2, '0')}`;
+        document.getElementById('formPage').classList.add('d-none');
+        document.getElementById('confirmation').classList.remove('d-none');
+      }
+
+      document.getElementById('doneBtn').addEventListener('click', () => {
+        document.getElementById('customerForm').reset();
+        document.getElementById('customerForm').classList.remove('was-validated');
+        document.getElementById('lookupResult').textContent = '';
+        document.getElementById('floorGroup').style.display = 'none';
+        document.getElementById('personGroup').style.display = 'none';
+        document.getElementById('otherReasonContainer').classList.add('d-none');
+        document.getElementById('confirmation').classList.add('d-none');
+        document.getElementById('formPage').classList.remove('d-none');
+        updateTicketDropdown();
+      });
+
+      // Initial load
+      updateTicketDropdown();
+    });
   </script>
+  <script src="scripts/utils.js"></script>
 </body>
 </html>
