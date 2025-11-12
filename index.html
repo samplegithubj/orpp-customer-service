@@ -145,10 +145,36 @@
       cursor: pointer;
       color: #666;
     }
+
+    /* MySQL Status Indicator */
+    .mysql-status {
+      position: fixed;
+      bottom: 10px;
+      right: 10px;
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      z-index: 1000;
+    }
+    .mysql-status.connected {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    .mysql-status.disconnected {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
   </style>
 </head>
 
 <body>
+  <!-- MySQL Status Indicator -->
+  <div id="mysqlStatus" class="mysql-status disconnected d-none">
+    ❌ MySQL Offline
+  </div>
+
   <!-- LOGIN PAGE -->
   <section id="loginPage">
     <div class="login-card">
@@ -189,7 +215,6 @@
 
   <!-- MAIN FORM -->
   <main id="formPage" class="form-container d-none" role="main">
-    <!-- (Your existing customer form here – unchanged) -->
     <form id="customerForm" class="needs-validation" novalidate>
         <div class="row g-3">
   
@@ -350,6 +375,117 @@
   </section>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- MySQL Sync Script -->
+  <script>
+    // MySQL Sync Class - Add this before your existing Firebase code
+    const MYSQL_SYNC_API = 'http://localhost:3001'; // Change to your server URL
+
+    class MySQLSync {
+        constructor() {
+            this.enabled = false;
+            this.checkConnection();
+            this.startHealthMonitoring();
+        }
+
+        async checkConnection() {
+            try {
+                const response = await fetch(`${MYSQL_SYNC_API}/health`);
+                if (response.ok) {
+                    this.enabled = true;
+                    console.log('MySQL sync enabled');
+                    this.updateStatusIndicator(true);
+                }
+            } catch (error) {
+                console.log('MySQL sync disabled - server not available');
+                this.enabled = false;
+                this.updateStatusIndicator(false);
+            }
+        }
+
+        async syncCustomerEntry(firebaseData, firebaseId) {
+            if (!this.enabled) {
+                console.log('MySQL sync disabled, skipping customer entry sync');
+                return;
+            }
+
+            try {
+                const syncData = {
+                    ...firebaseData,
+                    firebaseId: firebaseId,
+                    id: firebaseId // Use Firebase ID as primary key for consistency
+                };
+
+                // Convert Firestore timestamp to Date if needed
+                if (syncData.createdAt && typeof syncData.createdAt.toDate === 'function') {
+                    syncData.createdAt = syncData.createdAt.toDate();
+                }
+
+                const response = await fetch(`${MYSQL_SYNC_API}/sync/customer-entry`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(syncData)
+                });
+
+                if (response.ok) {
+                    console.log('Customer entry synced to MySQL successfully');
+                } else {
+                    console.warn('MySQL sync returned non-OK response:', response.status);
+                }
+            } catch (error) {
+                console.warn('MySQL sync failed for customer entry:', error);
+                // Don't throw error - Firebase is primary
+            }
+        }
+
+        async syncTicketCounter(counterData) {
+            if (!this.enabled) {
+                console.log('MySQL sync disabled, skipping ticket counter sync');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${MYSQL_SYNC_API}/sync/ticket-counter`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(counterData)
+                });
+
+                if (response.ok) {
+                    console.log('Ticket counter synced to MySQL successfully');
+                } else {
+                    console.warn('MySQL sync returned non-OK response for ticket counter:', response.status);
+                }
+            } catch (error) {
+                console.warn('MySQL sync failed for ticket counter:', error);
+            }
+        }
+
+        updateStatusIndicator(connected) {
+            const statusElement = document.getElementById('mysqlStatus');
+            if (statusElement) {
+                statusElement.classList.remove('d-none');
+                if (connected) {
+                    statusElement.textContent = '✅ MySQL Connected';
+                    statusElement.className = 'mysql-status connected';
+                } else {
+                    statusElement.textContent = '❌ MySQL Offline';
+                    statusElement.className = 'mysql-status disconnected';
+                }
+            }
+        }
+
+        startHealthMonitoring() {
+            // Check connection every 30 seconds
+            setInterval(() => {
+                this.checkConnection();
+            }, 30000);
+        }
+    }
+
+    // Initialize global MySQL sync instance
+    window.mysqlSync = new MySQLSync();
+  </script>
 
   <script>
     // === Firebase Init ===
@@ -638,7 +774,14 @@
 };
 
         try {
-          await db.collection('customerEntries').add(data);
+          // Save to Firebase first (primary)
+          const docRef = await db.collection('customerEntries').add(data);
+          console.log('Saved to Firebase with ID:', docRef.id);
+
+          // Sync to MySQL (secondary - non-blocking)
+          if (window.mysqlSync) {
+            window.mysqlSync.syncCustomerEntry(data, docRef.id);
+          }
 
           const location = getLocationKey();
           const counterRef = db.collection('ticketCounters').doc(`${today}_${location}`);
@@ -647,6 +790,15 @@
             const used = doc.exists ? doc.data().used || [] : [];
             if (!used.includes(ticketNumber)) used.push(ticketNumber);
             tx.set(counterRef, { used, date: today }, { merge: true });
+            
+            // Sync ticket counter to MySQL
+            if (window.mysqlSync) {
+              window.mysqlSync.syncTicketCounter({
+                date: today,
+                location: location,
+                used: used
+              });
+            }
           });
 
           showConfirmation(ticketNumber);
