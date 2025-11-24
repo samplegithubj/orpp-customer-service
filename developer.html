@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ORPP - User Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+    <style>
+        .developer-header {
+            background: linear-gradient(135deg, #1a56db 0%, #1e40af 100%);
+            color: white;
+        }
+        .status-badge {
+            font-size: 0.75em;
+        }
+        .user-card {
+            border-left: 4px solid #1a56db;
+        }
+        .loading-spinner {
+            display: none;
+        }
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1055;
+        }
+        .region-group {
+            display: none;
+        }
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+        }
+        .action-buttons .btn {
+            margin: 2px;
+        }
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+        .login-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 400px;
+            margin: 20px;
+        }
+        .create-admin-btn {
+            margin-top: 10px;
+        }
+        .debug-section {
+            background: #f8f9fa;
+            border-radius: 5px;
+            padding: 10px;
+            margin-top: 10px;
+        }
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #1a56db;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .table th {
+            background: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+        }
+        .password-field {
+            font-family: monospace;
+            background: #f8f9fa;
+        }
+        .realtime-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        .realtime-active {
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+        .realtime-inactive {
+            background: #6c757d;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Overlay -->
+    <div id="loginOverlay" class="login-overlay">
+        <div class="login-card">
+            <h4 class="text-center mb-4 text-primary">
+                <i class="bi bi-shield-lock me-2"></i>Admin Login
+            </h4>
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label for="loginEmail" class="form-label">Email address</label>
+                    <input type="email" id="loginEmail" class="form-control" placeholder="admin@orpp.or.ke" required>
+                </div>
+                <div class="mb-3">
+                    <label for="loginPassword" class="form-label">Password</label>
+                    <input type="password" id="loginPassword" class="form-control" placeholder="Enter password" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 mb-2">Login</button>
+                <button type="button" class="btn btn-outline-secondary w-100 create-admin-btn" onclick="createAdminUser()">
+                    <i class="bi bi-person-plus me-2"></i>Create Admin User (First Time)
+                </button>
+                <div id="loginMessage" class="mt-2 text-center text-danger small"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="developer-header py-3 mb-4 d-none" id="mainHeader">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h1 class="h3 mb-0">
+                        <i class="bi bi-people-fill me-2"></i>
+                        ORPP User Management
+                    </h1>
+                    <p class="mb-0 opacity-75">Manage user accounts and permissions</p>
+                </div>
+                <div class="col-auto">
+                    <span class="badge bg-light text-dark">Production</span>
+                    <span class="badge bg-success ms-2" id="realtimeStatus">
+                        <span class="realtime-indicator realtime-active"></span>
+                        Live
+                    </span>
+                    <button class="btn btn-sm btn-outline-light ms-2" onclick="logout()">
+                        <i class="bi bi-box-arrow-right me-1"></i>Logout
+                    </button>
+                    <button class="btn btn-sm btn-outline-warning ms-2" onclick="debugUserData()" title="Debug Data">
+                        <i class="bi bi-bug"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container d-none" id="mainContent">
+        <!-- Debug Info -->
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="debug-section">
+                    <small class="text-muted">
+                        <strong>Debug Info:</strong> 
+                        <span id="debugInfo">Loading...</span>
+                        <button class="btn btn-sm btn-outline-secondary ms-2" onclick="testCloudFunctions()">
+                            Test Cloud Functions
+                        </button>
+                        <button class="btn btn-sm btn-outline-info ms-2" onclick="toggleRealTimeUpdates()" id="realtimeToggle">
+                            <i class="bi bi-pause-circle me-1"></i>Pause Live Updates
+                        </button>
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stats-card p-3 text-center">
+                    <h4 id="totalUsers">0</h4>
+                    <small>Total Users</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card p-3 text-center">
+                    <h4 id="activeUsers">0</h4>
+                    <small>Active Today</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card p-3 text-center">
+                    <h4 id="servingOfficers">0</h4>
+                    <small>Serving Officers</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card p-3 text-center">
+                    <h4 id="pendingReset">0</h4>
+                    <small>Pending Password Reset</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Status -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col">
+                                <h6 class="card-title mb-0">System Status</h6>
+                                <small class="text-muted">Backend connection status</small>
+                            </div>
+                            <div class="col-auto">
+                                <span id="healthStatus" class="badge bg-secondary">Checking...</span>
+                            </div>
+                            <div class="col-auto">
+                                <button class="btn btn-sm btn-outline-primary" onclick="checkHealth()">
+                                    <i class="bi bi-arrow-clockwise"></i> Refresh Status
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add User Form -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card user-card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-person-plus me-2"></i>Create New User Account
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="addUserForm">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Full Name *</label>
+                                    <input type="text" class="form-control" id="userName" required 
+                                           placeholder="Enter full name">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Email *</label>
+                                    <input type="email" class="form-control" id="userEmail" required 
+                                           placeholder="user@orpp.or.ke">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Department *</label>
+                                    <select class="form-select" id="userDepartment" required onchange="toggleRegionField()">
+                                        <option value="">Select Department</option>
+                                        <option>Accounting Services</option>
+                                        <option>Administration</option>
+                                        <option>Compliance</option>
+                                        <option>Corporate Communications</option>
+                                        <option>Field Services Coordination</option>
+                                        <option>Finance & Political Parties Fund</option>
+                                        <option>Human Resource Management</option>
+                                        <option>ICT</option>
+                                        <option>Internal Audit & Assurance</option>
+                                        <option>Legal & Advisory Services</option>
+                                        <option>Partnerships & Resource Mobilization</option>
+                                        <option>Planning & Research</option>
+                                        <option>Political Parties Capacity Building</option>
+                                        <option>Records Management</option>
+                                        <option>Registration</option>
+                                        <option>Supply Chain Management</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Role *</label>
+                                    <select class="form-select" id="userRole" required>
+                                        <option value="">Select Role</option>
+                                        <option value="serving_officer">Serving Officer</option>
+                                        <option value="HOD">Head of Department</option>
+                                        <option value="admin">Administrator</option>
+                                    </select>
+                                </div>
+                                
+                                <!-- Region Selection for Field Services Coordination -->
+                                <div class="col-md-6 region-group" id="regionGroup">
+                                    <label class="form-label">Region *</label>
+                                    <select class="form-select" id="userRegion">
+                                        <option value="">Select Region</option>
+                                        <option value="HQ">HQ</option>
+                                        <option value="Mombasa">Mombasa</option>
+                                        <option value="Machakos">Machakos</option>
+                                        <option value="Isiolo">Isiolo</option>
+                                        <option value="Nakuru">Nakuru</option>
+                                        <option value="Uasin Gishu">Uasin Gishu</option>
+                                        <option value="Nyandarua">Nyandarua</option>
+                                        <option value="Garissa">Garissa</option>
+                                        <option value="Kilifi">Kilifi</option>
+                                        <option value="Nyeri">Nyeri</option>
+                                        <option value="Kisumu">Kisumu</option>
+                                        <option value="Trans-Nzoia">Trans-Nzoia</option>
+                                        <option value="Bungoma">Bungoma</option>
+                                    </select>
+                                    <div class="form-text">
+                                        <small>Select the regional office for this Field Services officer</small>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="sendEmailInvite" checked>
+                                        <label class="form-check-label" for="sendEmailInvite">
+                                            <i class="bi bi-envelope me-1"></i>
+                                            Send email invitation with login instructions
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-primary" id="addUserBtn">
+                                        <i class="bi bi-person-plus me-2"></i>Create User Account
+                                    </button>
+                                    <div class="spinner-border spinner-border-sm text-primary ms-2 loading-spinner" 
+                                         id="createUserSpinner" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Users List -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bi bi-people-fill me-2"></i>User Accounts
+                            <span class="badge bg-primary ms-2" id="usersCount">0</span>
+                        </h5>
+                        <div>
+                            <button class="btn btn-sm btn-outline-primary" onclick="loadUsersFromFirestore()">
+                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                            </button>
+                            <button class="btn btn-sm btn-outline-info" onclick="forceRefreshUsers()">
+                                <i class="bi bi-arrow-repeat"></i> Force Refresh
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-striped table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Email</th>
+                                        <th>Department</th>
+                                        <th>Region</th>
+                                        <th>Role</th>
+                                        <th>Status</th>
+                                        <th>Last Login</th>
+                                        <th>Created</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersTableBody">
+                                    <tr>
+                                        <td colspan="9" class="text-center text-muted py-4">
+                                            <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                                            Loading users...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Details Modal -->
+    <div class="modal fade" id="userDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">User Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="userDetailsContent">
+                    <!-- User details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container"></div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyBQXkCkRrlb8uXuOlfvliabCmoocF18zHw",
+            authDomain: "orpp-customer-service.firebaseapp.com",
+            projectId: "orpp-customer-service",
+            storageBucket: "orpp-customer-service.firebasestorage.app",
+            messagingSenderId: "945235769891",
+            appId: "1:945235769891:web:60a0c68884f88a4c154f96"
+        };
+        
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // Configuration
+        const API_BASE_URL = 'https://us-central1-orpp-customer-service.cloudfunctions.net';
+
+        // Global variables
+        let currentUserData = null;
+        let usersSnapshotUnsubscribe = null;
+        let isRealTimeEnabled = true;
+        let lastUserUpdate = null;
+
+        // NEW: Improved date parsing utility function
+        function parseFirestoreDate(dateValue) {
+            if (!dateValue) return null;
+            
+            try {
+                // If it's already a Date object
+                if (dateValue instanceof Date) {
+                    return dateValue;
+                }
+                
+                // If it's a Firestore Timestamp object
+                if (dateValue.toDate && typeof dateValue.toDate === 'function') {
+                    return dateValue.toDate();
+                }
+                
+                // If it has seconds property (Firestore timestamp)
+                if (dateValue.seconds && typeof dateValue.seconds === 'number') {
+                    return new Date(dateValue.seconds * 1000);
+                }
+                
+                // If it has _seconds property (Firestore timestamp)
+                if (dateValue._seconds && typeof dateValue._seconds === 'number') {
+                    return new Date(dateValue._seconds * 1000);
+                }
+                
+                // If it's an ISO string
+                if (typeof dateValue === 'string') {
+                    const date = new Date(dateValue);
+                    return isNaN(date.getTime()) ? null : date;
+                }
+                
+                // Last resort: try to create a Date object
+                const date = new Date(dateValue);
+                return isNaN(date.getTime()) ? null : date;
+            } catch (error) {
+                console.warn('Error parsing date:', dateValue, error);
+                return null;
+            }
+        }
+
+        // NEW: Improved date formatting function
+        function formatDate(dateValue) {
+            const date = parseFirestoreDate(dateValue);
+            if (!date) return 'Never';
+            
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }
+
+        // NEW FUNCTION: Update login stats
+        async function updateUserLoginStats(user) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/updateUserLogin`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        userId: user.uid
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    console.log('Login stats updated:', data);
+                    updateDebugInfo(`Login count updated: ${data.loginCount}`);
+                } else {
+                    console.warn('Failed to update login stats:', data.error);
+                    updateDebugInfo(`Login stats update failed: ${data.error}`);
+                }
+            } catch (error) {
+                console.error('Error updating login stats:', error);
+                updateDebugInfo(`Login stats error: ${error.message}`);
+            }
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeAuth();
+            setupEventListeners();
+            updateDebugInfo('Page loaded');
+            
+            // Load any cached data immediately for faster display
+            const cachedUsers = localStorage.getItem('orpp_users_cache');
+            if (cachedUsers) {
+                try {
+                    const users = JSON.parse(cachedUsers);
+                    displayUsers(users);
+                    updateStats(users);
+                    updateDebugInfo('Loaded cached users data');
+                } catch (e) {
+                    console.error('Error loading cached users:', e);
+                }
+            }
+        });
+
+        function initializeAuth() {
+            auth.onAuthStateChanged(async (user) => {
+                if (user) {
+                    updateDebugInfo(`User authenticated: ${user.email}`);
+                    // Check if user has admin privileges
+                    try {
+                        const userDoc = await db.collection('users').doc(user.uid).get();
+                        if (userDoc.exists) {
+                            currentUserData = userDoc.data();
+                            if (currentUserData.role === 'admin' || currentUserData.role === 'HOD') {
+                                showAdminInterface();
+                                updateDebugInfo(`Admin access granted for: ${user.email}`);
+                            } else {
+                                showToast('Access denied. Admin privileges required.', 'error');
+                                updateDebugInfo(`Access denied for: ${user.email}, role: ${currentUserData.role}`);
+                                auth.signOut();
+                            }
+                        } else {
+                            showToast('User not found in database.', 'error');
+                            updateDebugInfo(`User document not found for: ${user.email}`);
+                            auth.signOut();
+                        }
+                    } catch (error) {
+                        showToast('Error checking user privileges: ' + error.message, 'error');
+                        updateDebugInfo(`Error checking privileges: ${error.message}`);
+                        auth.signOut();
+                    }
+                } else {
+                    showLoginInterface();
+                    updateDebugInfo('No user authenticated');
+                }
+            });
+        }
+
+        function setupEventListeners() {
+            // Login form submission
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            
+            // Add user form submission
+            document.getElementById('addUserForm').addEventListener('submit', handleAddUser);
+            
+            // Department change listener for region field
+            document.getElementById('userDepartment').addEventListener('change', toggleRegionField);
+            
+            // Listen for page visibility changes to refresh data when tab becomes active
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden && isRealTimeEnabled) {
+                    updateDebugInfo('Page became visible, refreshing data...');
+                    loadUsersFromFirestore();
+                }
+            });
+        }
+
+        // Debugging functions
+        function updateDebugInfo(message) {
+            const debugElement = document.getElementById('debugInfo');
+            if (debugElement) {
+                debugElement.textContent = message;
+            }
+            console.log('Debug:', message);
+        }
+
+        async function debugUserData() {
+            try {
+                updateDebugInfo('Fetching debug data...');
+                const token = await getAuthToken();
+                const response = await fetch(`${API_BASE_URL}/getUsers`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                const data = await response.json();
+                
+                console.log('Raw users data from API:', data);
+                
+                if (data.success) {
+                    let debugOutput = `Total users: ${data.users.length}\n`;
+                    data.users.forEach(user => {
+                        debugOutput += `\n${user.name} (${user.email}):\n`;
+                        debugOutput += `  - Last Login: ${user.lastLogin || 'Never'}\n`;
+                        debugOutput += `  - Login Count: ${user.loginCount || 0}\n`;
+                        debugOutput += `  - Password Reset Required: ${user.forcePasswordChange || false}\n`;
+                        debugOutput += `  - Status: ${user.status || 'active'}\n`;
+                        debugOutput += `  - ID: ${user.id}\n`;
+                    });
+                    
+                    updateDebugInfo('Check console for detailed user data');
+                    console.log('User Debug Info:', debugOutput);
+                    showToast('Debug data logged to console', 'info');
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                updateDebugInfo(`Debug error: ${error.message}`);
+                console.error('Debug error:', error);
+                showToast(`Debug error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testCloudFunctions() {
+            updateDebugInfo('Testing Cloud Functions...');
+            try {
+                const token = await getAuthToken();
+                
+                // Test health endpoint
+                const healthResponse = await fetch(`${API_BASE_URL}/health`);
+                const healthData = await healthResponse.json();
+                console.log('Health test:', healthData);
+                
+                // Test getUsers endpoint
+                const usersResponse = await fetch(`${API_BASE_URL}/getUsers`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const usersData = await usersResponse.json();
+                console.log('GetUsers test:', usersData);
+                
+                updateDebugInfo('Cloud Functions test completed - check console');
+                showToast('Cloud Functions test completed', 'info');
+                
+            } catch (error) {
+                updateDebugInfo(`Cloud Functions test failed: ${error.message}`);
+                console.error('Cloud Functions test error:', error);
+                showToast(`Test failed: ${error.message}`, 'error');
+            }
+        }
+
+        // Create admin user function
+        async function createAdminUser() {
+            const loginMessage = document.getElementById('loginMessage');
+            const createBtn = document.querySelector('.create-admin-btn');
+            
+            try {
+                createBtn.disabled = true;
+                createBtn.innerHTML = '<div class="spinner-border spinner-border-sm me-2"></div>Creating Admin User...';
+                loginMessage.textContent = 'Creating admin user...';
+                updateDebugInfo('Creating admin user...');
+                
+                // First create the user in Firebase Auth
+                const userCredential = await auth.createUserWithEmailAndPassword('jwere@orpp.or.ke', 'SecuJohn@2456');
+                const user = userCredential.user;
+                
+                // Then create the user document in Firestore
+                await db.collection('users').doc(user.uid).set({
+                    name: 'John Were',
+                    email: 'jwere@orpp.or.ke',
+                    department: 'ICT',
+                    departmentDisplay: 'ICT',
+                    role: 'admin',
+                    region: 'HQ',
+                    accessLevel: 'admin',
+                    status: 'active',
+                    createdAt: new Date(),
+                    createdBy: 'system',
+                    lastLogin: null,
+                    loginCount: 0,
+                    forcePasswordChange: false,
+                    isActive: true,
+                    designation: 'Administrator',
+                    permissions: {
+                        can_serve_customers: false,
+                        can_manage_users: true,
+                        can_view_analytics: true,
+                        can_view_all_customers: true,
+                        can_export_reports: true,
+                    },
+                    uid: user.uid,
+                    invitationSent: false,
+                    loginUrl: 'https://orpp-customer-service.web.app/admin.html'
+                });
+                
+                console.log('Admin user created successfully!');
+                loginMessage.textContent = 'Admin user created successfully! You can now login.';
+                loginMessage.className = 'mt-2 text-center text-success small';
+                updateDebugInfo('Admin user created successfully');
+                
+                // Pre-fill the login form
+                document.getElementById('loginEmail').value = 'jwere@orpp.or.ke';
+                document.getElementById('loginPassword').value = 'SecuJohn@2456';
+                
+                showToast('Admin user created successfully! You can now login.', 'success');
+                
+            } catch (error) {
+                console.error('Error creating admin user:', error);
+                if (error.code === 'auth/email-already-in-use') {
+                    loginMessage.textContent = 'Admin user already exists. You can now login.';
+                    loginMessage.className = 'mt-2 text-center text-info small';
+                    updateDebugInfo('Admin user already exists');
+                    
+                    // Pre-fill the login form
+                    document.getElementById('loginEmail').value = 'jwere@orpp.or.ke';
+                    document.getElementById('loginPassword').value = 'SecuJohn@2456';
+                } else {
+                    loginMessage.textContent = 'Error creating admin user: ' + error.message;
+                    loginMessage.className = 'mt-2 text-center text-danger small';
+                    updateDebugInfo(`Error creating admin: ${error.message}`);
+                }
+            } finally {
+                createBtn.disabled = false;
+                createBtn.innerHTML = '<i class="bi bi-person-plus me-2"></i>Create Admin User (First Time)';
+            }
+        }
+
+        async function handleLogin(event) {
+            event.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const loginMessage = document.getElementById('loginMessage');
+            
+            try {
+                loginMessage.textContent = 'Logging in...';
+                updateDebugInfo(`Attempting login for: ${email}`);
+                const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                
+                // ADDED: Update login stats
+                await updateUserLoginStats(userCredential.user);
+                
+                loginMessage.textContent = '';
+                updateDebugInfo(`Login successful for: ${email}`);
+            } catch (error) {
+                loginMessage.textContent = error.message;
+                loginMessage.className = 'mt-2 text-center text-danger small';
+                updateDebugInfo(`Login failed: ${error.message}`);
+            }
+        }
+
+        function showLoginInterface() {
+            document.getElementById('loginOverlay').classList.remove('d-none');
+            document.getElementById('mainHeader').classList.add('d-none');
+            document.getElementById('mainContent').classList.add('d-none');
+            disableRealTimeUpdates();
+        }
+
+        function showAdminInterface() {
+            document.getElementById('loginOverlay').classList.add('d-none');
+            document.getElementById('mainHeader').classList.remove('d-none');
+            document.getElementById('mainContent').classList.remove('d-none');
+            
+            // Load data using Firestore for real-time updates
+            checkHealth();
+            enableRealTimeUpdates();
+            loadUsersFromFirestore();
+        }
+
+        // NEW: Enable real-time Firestore updates
+        function enableRealTimeUpdates() {
+            if (usersSnapshotUnsubscribe) {
+                return; // Already subscribed
+            }
+            
+            updateDebugInfo('Enabling real-time Firestore updates...');
+            
+            try {
+                usersSnapshotUnsubscribe = db.collection('users')
+                    .orderBy('createdAt', 'desc')
+                    .onSnapshot((snapshot) => {
+                        const users = [];
+                        snapshot.forEach((doc) => {
+                            const userData = doc.data();
+                            users.push({
+                                id: doc.id,
+                                ...userData
+                            });
+                        });
+                        
+                        // Cache the data for immediate load on refresh
+                        localStorage.setItem('orpp_users_cache', JSON.stringify(users));
+                        localStorage.setItem('orpp_users_cache_timestamp', new Date().toISOString());
+                        
+                        displayUsers(users);
+                        updateStats(users);
+                        document.getElementById('usersCount').textContent = users.length;
+                        
+                        updateDebugInfo(`Real-time update: ${users.length} users`);
+                        lastUserUpdate = new Date();
+                        
+                        // Update real-time status indicator
+                        document.getElementById('realtimeStatus').innerHTML = 
+                            '<span class="realtime-indicator realtime-active"></span>Live';
+                            
+                    }, (error) => {
+                        console.error('Real-time update error:', error);
+                        updateDebugInfo(`Real-time error: ${error.message}`);
+                        showToast('Real-time updates disconnected', 'warning');
+                        
+                        document.getElementById('realtimeStatus').innerHTML = 
+                            '<span class="realtime-indicator realtime-inactive"></span>Offline';
+                    });
+                    
+                isRealTimeEnabled = true;
+                document.getElementById('realtimeToggle').innerHTML = 
+                    '<i class="bi bi-pause-circle me-1"></i>Pause Live Updates';
+                    
+            } catch (error) {
+                console.error('Error enabling real-time updates:', error);
+                updateDebugInfo(`Failed to enable real-time: ${error.message}`);
+                // Fall back to regular loading
+                loadUsersFromFirestore();
+            }
+        }
+
+        // NEW: Disable real-time updates
+        function disableRealTimeUpdates() {
+            if (usersSnapshotUnsubscribe) {
+                usersSnapshotUnsubscribe();
+                usersSnapshotUnsubscribe = null;
+            }
+            isRealTimeEnabled = false;
+            updateDebugInfo('Real-time updates disabled');
+        }
+
+        // NEW: Toggle real-time updates
+        function toggleRealTimeUpdates() {
+            if (isRealTimeEnabled) {
+                disableRealTimeUpdates();
+                document.getElementById('realtimeToggle').innerHTML = 
+                    '<i class="bi bi-play-circle me-1"></i>Resume Live Updates';
+                document.getElementById('realtimeStatus').innerHTML = 
+                    '<span class="realtime-indicator realtime-inactive"></span>Paused';
+                showToast('Live updates paused', 'info');
+            } else {
+                enableRealTimeUpdates();
+                showToast('Live updates resumed', 'success');
+            }
+        }
+
+        // UPDATED: Load users directly from Firestore (more reliable)
+        async function loadUsersFromFirestore() {
+            const tableBody = document.getElementById('usersTableBody');
+            
+            try {
+                updateDebugInfo('Loading users from Firestore...');
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">
+                            <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                            Loading users from database...
+                        </td>
+                    </tr>
+                `;
+
+                const snapshot = await db.collection('users')
+                    .orderBy('createdAt', 'desc')
+                    .get();
+                
+                const users = [];
+                snapshot.forEach((doc) => {
+                    const userData = doc.data();
+                    users.push({
+                        id: doc.id,
+                        ...userData
+                    });
+                });
+
+                // Cache the data
+                localStorage.setItem('orpp_users_cache', JSON.stringify(users));
+                localStorage.setItem('orpp_users_cache_timestamp', new Date().toISOString());
+                
+                displayUsers(users);
+                updateStats(users);
+                document.getElementById('usersCount').textContent = users.length;
+                updateDebugInfo(`Loaded ${users.length} users from Firestore`);
+                lastUserUpdate = new Date();
+                
+            } catch (error) {
+                console.error('Error loading users from Firestore:', error);
+                
+                // Try to load cached data as fallback
+                const cachedUsers = localStorage.getItem('orpp_users_cache');
+                if (cachedUsers) {
+                    try {
+                        const users = JSON.parse(cachedUsers);
+                        displayUsers(users);
+                        updateStats(users);
+                        updateDebugInfo(`Loaded ${users.length} users from cache (fallback)`);
+                        showToast('Using cached data - connection issue', 'warning');
+                    } catch (e) {
+                        showErrorInTable('Failed to load users from database or cache');
+                    }
+                } else {
+                    showErrorInTable('Failed to load users: ' + error.message);
+                }
+                updateDebugInfo(`Firestore load failed: ${error.message}`);
+            }
+        }
+
+        function showErrorInTable(message) {
+            const tableBody = document.getElementById('usersTableBody');
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="9" class="text-center text-danger py-4">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        ${message}
+                    </td>
+                </tr>
+            `;
+        }
+
+        async function logout() {
+            try {
+                disableRealTimeUpdates();
+                await auth.signOut();
+                showToast('Logged out successfully', 'success');
+                updateDebugInfo('User logged out');
+                // Clear cache on logout for security
+                localStorage.removeItem('orpp_users_cache');
+                localStorage.removeItem('orpp_users_cache_timestamp');
+            } catch (error) {
+                console.error('Logout error:', error);
+                updateDebugInfo(`Logout error: ${error.message}`);
+            }
+        }
+
+        // Toggle region field based on department selection
+        function toggleRegionField() {
+            const department = document.getElementById('userDepartment').value;
+            const regionGroup = document.getElementById('regionGroup');
+            const regionField = document.getElementById('userRegion');
+            
+            if (department === 'Field Services Coordination') {
+                regionGroup.style.display = 'block';
+                regionField.required = true;
+            } else {
+                regionGroup.style.display = 'none';
+                regionField.required = false;
+                regionField.value = '';
+            }
+        }
+
+        // Health check function
+        async function checkHealth() {
+            const healthStatus = document.getElementById('healthStatus');
+            try {
+                updateDebugInfo('Checking system health...');
+                const response = await fetch(`${API_BASE_URL}/health`);
+                const data = await response.json();
+                
+                if (data.status === 'healthy') {
+                    healthStatus.className = 'badge bg-success';
+                    healthStatus.textContent = 'Healthy';
+                    updateDebugInfo('System health: Healthy');
+                } else {
+                    healthStatus.className = 'badge bg-warning';
+                    healthStatus.textContent = 'Unhealthy';
+                    updateDebugInfo('System health: Unhealthy');
+                }
+            } catch (error) {
+                healthStatus.className = 'badge bg-danger';
+                healthStatus.textContent = 'Offline';
+                updateDebugInfo(`System health: Offline - ${error.message}`);
+                console.error('Health check failed:', error);
+            }
+        }
+
+        // Force refresh users (bypass cache and use API)
+        async function forceRefreshUsers() {
+            updateDebugInfo('Force refreshing users from API...');
+            const tableBody = document.getElementById('usersTableBody');
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="9" class="text-center text-muted py-4">
+                        <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                        Force refreshing from API...
+                    </td>
+                </tr>
+            `;
+            
+            try {
+                const token = await getAuthToken();
+                const timestamp = new Date().getTime();
+                const response = await fetch(`${API_BASE_URL}/getUsers?refresh=${timestamp}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Cache-Control': 'no-cache',
+                        'Pragma': 'no-cache'
+                    }
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Also update Firestore cache
+                    localStorage.setItem('orpp_users_cache', JSON.stringify(data.users));
+                    localStorage.setItem('orpp_users_cache_timestamp', new Date().toISOString());
+                    
+                    displayUsers(data.users);
+                    updateStats(data.users);
+                    document.getElementById('usersCount').textContent = data.count;
+                    updateDebugInfo(`Force refreshed ${data.count} users from API`);
+                    showToast('Users list refreshed from API', 'success');
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                updateDebugInfo(`Force refresh failed: ${error.message}`);
+                showToast(`API refresh failed: ${error.message}`, 'error');
+                // Fall back to Firestore load
+                loadUsersFromFirestore();
+            }
+        }
+
+        // Update statistics
+        function updateStats(users) {
+            const today = new Date();
+            const todayString = today.toDateString();
+            
+            const totalUsers = users.length;
+            
+            // Fix active users calculation with proper date parsing
+            const activeUsers = users.filter(user => {
+                if (!user.lastLogin) return false;
+                
+                const lastLoginDate = parseFirestoreDate(user.lastLogin);
+                if (!lastLoginDate) return false;
+                
+                return lastLoginDate.toDateString() === todayString;
+            }).length;
+            
+            const servingOfficers = users.filter(user => 
+                user.role === 'serving_officer'
+            ).length;
+            const pendingReset = users.filter(user => 
+                user.forcePasswordChange === true
+            ).length;
+
+            document.getElementById('totalUsers').textContent = totalUsers;
+            document.getElementById('activeUsers').textContent = activeUsers;
+            document.getElementById('servingOfficers').textContent = servingOfficers;
+            document.getElementById('pendingReset').textContent = pendingReset;
+
+            updateDebugInfo(`Stats: ${totalUsers} total, ${activeUsers} active today, ${pendingReset} pending reset`);
+        }
+
+        // Get user status
+        function getUserStatus(user) {
+            if (user.status === 'inactive') return 'Inactive';
+            if (user.forcePasswordChange) return 'Reset Required';
+            if (user.lastLogin) {
+                const lastLoginDate = parseFirestoreDate(user.lastLogin);
+                if (!lastLoginDate) return 'Never Logged In';
+                
+                const today = new Date();
+                const diffTime = Math.abs(today - lastLoginDate);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                
+                if (diffDays <= 1) return 'Active Today';
+                if (diffDays <= 7) return 'Active This Week';
+                return 'Active';
+            }
+            return 'Never Logged In';
+        }
+
+        // Get status badge class
+        function getStatusBadgeClass(user) {
+            if (user.status === 'inactive') return 'bg-secondary';
+            if (user.forcePasswordChange) return 'bg-warning text-dark';
+            if (user.lastLogin) {
+                const lastLoginDate = parseFirestoreDate(user.lastLogin);
+                if (!lastLoginDate) return 'bg-secondary';
+                
+                const today = new Date();
+                const diffTime = Math.abs(today - lastLoginDate);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                
+                if (diffDays <= 1) return 'bg-success';
+                if (diffDays <= 7) return 'bg-info';
+                return 'bg-primary';
+            }
+            return 'bg-secondary';
+        }
+
+        // Display users in table
+        function displayUsers(users) {
+            const tableBody = document.getElementById('usersTableBody');
+            
+            if (users.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">
+                            <i class="bi bi-people me-2"></i>
+                            No users found. Create your first user above.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tableBody.innerHTML = users.map(user => `
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="user-avatar me-3">
+                                ${getInitials(user.name)}
+                            </div>
+                            <div>
+                                <strong>${user.name}</strong>
+                                ${user.forcePasswordChange ? '<span class="badge bg-warning status-badge ms-1" title="Needs password change">!</span>' : ''}
+                                ${user.status === 'inactive' ? '<span class="badge bg-secondary status-badge ms-1">Inactive</span>' : ''}
+                            </div>
+                        </div>
+                    </td>
+                    <td>${user.email}</td>
+                    <td>${formatDepartmentWithRegion(user.department, user.region)}</td>
+                    <td>${user.region || '-'}</td>
+                    <td>
+                        <span class="badge ${getRoleBadgeClass(user.role)}">${formatRole(user.role)}</span>
+                    </td>
+                    <td>
+                        <span class="badge ${getStatusBadgeClass(user)}">
+                            ${getUserStatus(user)}
+                        </span>
+                    </td>
+                    <td>${formatDate(user.lastLogin)}</td>
+                    <td>${formatDate(user.createdAt)}</td>
+                    <td class="action-buttons">
+                        <button class="btn btn-sm btn-outline-primary" onclick="viewUserDetails('${user.id}')" title="View Details">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-warning" onclick="resetUserPassword('${user.id}', '${user.name}')" title="Reset Password">
+                            <i class="bi bi-key"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteUser('${user.id}', '${user.name}')" title="Delete User">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-info" onclick="manualUpdateUser('${user.id}', '${user.name}')" title="Manual Update">
+                            <i class="bi bi-tools"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Get user initials for avatar
+        function getInitials(name) {
+            return name.split(' ').map(word => word[0]).join('').toUpperCase().substring(0, 2);
+        }
+
+        // Manual update user function for testing
+        async function manualUpdateUser(userId, userName) {
+            if (!confirm(`Manually update user "${userName}"? This will set lastLogin to now and clear password reset flag.`)) {
+                return;
+            }
+
+            try {
+                updateDebugInfo(`Manually updating user: ${userName}`);
+                const token = await getAuthToken();
+                const response = await fetch(`${API_BASE_URL}/manualUpdateUser`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ 
+                        userId: userId,
+                        updates: {
+                            lastLogin: true,
+                            forcePasswordChange: false
+                        }
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast(`User "${userName}" manually updated successfully`, 'success');
+                    updateDebugInfo(`Manual update successful for: ${userName}`);
+                    // Real-time updates will automatically refresh the display
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                showToast(`Error manually updating user: ${error.message}`, 'error');
+                updateDebugInfo(`Manual update failed: ${error.message}`);
+            }
+        }
+
+        // Format department display with region for Field Services
+        function formatDepartmentWithRegion(department, region) {
+            if (department === 'Field Services Coordination' && region && region !== 'HQ') {
+                return `${department} - ${region}`;
+            }
+            return department;
+        }
+
+        // Handle add user form submission
+        async function handleAddUser(event) {
+            event.preventDefault();
+            
+            const submitBtn = document.getElementById('addUserBtn');
+            const spinner = document.getElementById('createUserSpinner');
+            
+            const userData = {
+                name: document.getElementById('userName').value,
+                email: document.getElementById('userEmail').value,
+                department: document.getElementById('userDepartment').value,
+                role: document.getElementById('userRole').value,
+                sendEmailInvite: document.getElementById('sendEmailInvite').checked
+            };
+
+            // Add region data for Field Services Coordination
+            if (userData.department === 'Field Services Coordination') {
+                const region = document.getElementById('userRegion').value;
+                if (!region) {
+                    showToast('Please select a region for Field Services Coordination officer', 'error');
+                    return;
+                }
+                userData.region = region;
+            }
+
+            // Validate email format
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(userData.email)) {
+                showToast('Please enter a valid email address', 'error');
+                return;
+            }
+
+            // Show loading state
+            submitBtn.disabled = true;
+            spinner.style.display = 'inline-block';
+            updateDebugInfo(`Creating user: ${userData.name}`);
+
+            try {
+                const token = await getAuthToken();
+                const response = await fetch(`${API_BASE_URL}/createUser`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(userData)
+                });
+
+                const data = await response.json();
+                console.log('Create user response:', data);
+
+                if (data.success) {
+                    if (data.emailSent) {
+                        showToast(`User created successfully! Login credentials sent to ${userData.email}`, 'success');
+                        updateDebugInfo(`User created and email sent: ${userData.name}`);
+                    } else {
+                        showToast(`User created but email failed: ${data.emailError}`, 'warning');
+                        updateDebugInfo(`User created but email failed: ${data.emailError}`);
+                    }
+                    event.target.reset();
+                    toggleRegionField(); // Reset region field visibility
+                    // Real-time updates will automatically refresh the list
+                } else {
+                    throw new Error(data.error || 'Failed to create user');
+                }
+            } catch (error) {
+                showToast(`Error: ${error.message}`, 'error');
+                updateDebugInfo(`Create user error: ${error.message}`);
+                console.error('Create user error:', error);
+            } finally {
+                // Restore button state
+                submitBtn.disabled = false;
+                spinner.style.display = 'none';
+            }
+        }
+
+        // View user details
+        async function viewUserDetails(userId) {
+            try {
+                updateDebugInfo(`Loading details for user: ${userId}`);
+                const token = await getAuthToken();
+                const response = await fetch(`${API_BASE_URL}/getUser/${userId}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayUserDetails(data.user);
+                    updateDebugInfo(`Details loaded for user: ${data.user.name}`);
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                showToast(`Error loading user details: ${error.message}`, 'error');
+                updateDebugInfo(`Error loading user details: ${error.message}`);
+            }
+        }
+
+        // Display user details in modal
+        function displayUserDetails(user) {
+            const modalContent = document.getElementById('userDetailsContent');
+            
+            modalContent.innerHTML = `
+                <div class="row g-3">
+                    <div class="col-12">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="user-avatar me-3" style="width: 60px; height: 60px; font-size: 20px;">
+                                ${getInitials(user.name)}
+                            </div>
+                            <div>
+                                <h5 class="mb-1">${user.name}</h5>
+                                <p class="text-muted mb-0">${user.email}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label class="form-label"><strong>Department</strong></label>
+                        <p class="form-control-plaintext">${formatDepartmentWithRegion(user.department, user.region)}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label"><strong>Region</strong></label>
+                        <p class="form-control-plaintext">${user.region || 'N/A'}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label"><strong>Role</strong></label>
+                        <p class="form-control-plaintext">
+                            <span class="badge ${getRoleBadgeClass(user.role)}">${formatRole(user.role)}</span>
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label"><strong>Status</strong></label>
+                        <p class="form-control-plaintext">
+                            <span class="badge ${getStatusBadgeClass(user)}">${getUserStatus(user)}</span>
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label"><strong>Last Login</strong></label>
+                        <p class="form-control-plaintext">${formatDate(user.lastLogin)}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label"><strong>Login Count</strong></label>
+                        <p class="form-control-plaintext">${user.loginCount || 0}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label"><strong>Account Created</strong></label>
+                        <p class="form-control-plaintext">${formatDate(user.createdAt)}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label"><strong>Last Activity</strong></label>
+                        <p class="form-control-plaintext">${formatDate(user.lastActivity)}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label"><strong>Password Reset Required</strong></label>
+                        <p class="form-control-plaintext">
+                            <span class="badge ${user.forcePasswordChange ? 'bg-warning' : 'bg-success'}">
+                                ${user.forcePasswordChange ? 'Yes' : 'No'}
+                            </span>
+                        </p>
+                    </div>
+                    
+                    ${user.temporaryPassword ? `
+                    <div class="col-12">
+                        <div class="alert alert-info">
+                            <strong>Temporary Password:</strong>
+                            <code class="password-field d-block mt-1 p-2">${user.temporaryPassword}</code>
+                            <small class="text-muted">This password was generated for initial login</small>
+                        </div>
+                    </div>
+                    ` : ''}
+                    
+                    <div class="col-12">
+                        <label class="form-label"><strong>User ID</strong></label>
+                        <p class="form-control-plaintext font-monospace small">${user.id}</p>
+                    </div>
+                    
+                    ${user.permissions ? `
+                    <div class="col-12">
+                        <label class="form-label"><strong>Permissions</strong></label>
+                        <div class="d-flex flex-wrap gap-2">
+                            ${user.permissions.can_manage_users ? '<span class="badge bg-primary">Manage Users</span>' : ''}
+                            ${user.permissions.can_serve_customers ? '<span class="badge bg-success">Serve Customers</span>' : ''}
+                            ${user.permissions.can_view_analytics ? '<span class="badge bg-info">View Analytics</span>' : ''}
+                            ${user.permissions.can_view_all_customers ? '<span class="badge bg-warning">View All Customers</span>' : ''}
+                            ${user.permissions.can_export_reports ? '<span class="badge bg-secondary">Export Reports</span>' : ''}
+                        </div>
+                    </div>
+                    ` : ''}
+                    
+                    <div class="col-12 mt-4">
+                        <label class="form-label"><strong>Raw Data</strong></label>
+                        <pre class="bg-light p-3 small" style="max-height: 200px; overflow-y: auto;">${JSON.stringify(user, null, 2)}</pre>
+                    </div>
+                </div>
+            `;
+            
+            const modal = new bootstrap.Modal(document.getElementById('userDetailsModal'));
+            modal.show();
+        }
+
+        // Reset user password
+        async function resetUserPassword(userId, userName) {
+            if (!confirm(`Reset password for "${userName}"? They will receive an email with instructions to set a new password.`)) {
+                return;
+            }
+
+            try {
+                updateDebugInfo(`Resetting password for: ${userName}`);
+                const token = await getAuthToken();
+                const response = await fetch(`${API_BASE_URL}/resetUserPassword`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ userId })
+                });
+
+                const data = await response.json();
+                console.log('Reset password response:', data);
+
+                if (data.success) {
+                    if (data.emailSent) {
+                        showToast(`Password reset initiated for ${userName}. Email sent with instructions.`, 'success');
+                    } else {
+                        showToast(`Password reset but email failed: ${data.emailError}`, 'warning');
+                    }
+                    updateDebugInfo(`Password reset initiated for: ${userName}`);
+                    // Real-time updates will automatically refresh the list
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                showToast(`Error resetting password: ${error.message}`, 'error');
+                updateDebugInfo(`Password reset failed: ${error.message}`);
+            }
+        }
+
+        // Delete user
+        async function deleteUser(userId, userName) {
+            if (!confirm(`Are you sure you want to permanently delete user "${userName}"? This action cannot be undone and will remove all their data.`)) {
+                return;
+            }
+
+            try {
+                updateDebugInfo(`Deleting user: ${userName}`);
+                const token = await getAuthToken();
+                const response = await fetch(`${API_BASE_URL}/deleteUser`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ userId })
+                });
+
+                const data = await response.json();
+                console.log('Delete user response:', data);
+
+                if (data.success) {
+                    showToast(`User "${userName}" has been deleted successfully.`, 'success');
+                    updateDebugInfo(`User deleted: ${userName}`);
+                    // Real-time updates will automatically refresh the list
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                showToast(`Error deleting user: ${error.message}`, 'error');
+                updateDebugInfo(`Delete user failed: ${error.message}`);
+            }
+        }
+
+        // Get authentication token
+        async function getAuthToken() {
+            const user = auth.currentUser;
+            if (user) {
+                const token = await user.getIdToken();
+                updateDebugInfo(`Token retrieved for: ${user.email}`);
+                return token;
+            }
+            throw new Error('No authenticated user');
+        }
+
+        // Utility functions
+        function getRoleBadgeClass(role) {
+            switch(role) {
+                case 'admin': return 'bg-danger';
+                case 'HOD': return 'bg-warning text-dark';
+                case 'serving_officer': return 'bg-info';
+                default: return 'bg-secondary';
+            }
+        }
+
+        function formatRole(role) {
+            switch(role) {
+                case 'admin': return 'Administrator';
+                case 'HOD': return 'Head of Department';
+                case 'serving_officer': return 'Serving Officer';
+                default: return role;
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const toastContainer = document.querySelector('.toast-container');
+            const toastId = 'toast-' + Date.now();
+            
+            const toastHtml = `
+                <div id="${toastId}" class="toast align-items-center text-bg-${type === 'error' ? 'danger' : type} border-0" role="alert">
+                    <div class="d-flex">
+                        <div class="toast-body">
+                            <i class="bi ${getToastIcon(type)} me-2"></i>
+                            ${message}
+                        </div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                    </div>
+                </div>
+            `;
+            
+            toastContainer.insertAdjacentHTML('beforeend', toastHtml);
+            
+            const toastElement = document.getElementById(toastId);
+            const toast = new bootstrap.Toast(toastElement, { delay: 5000 });
+            toast.show();
+            
+            // Remove toast from DOM after it's hidden
+            toastElement.addEventListener('hidden.bs.toast', () => {
+                toastElement.remove();
+            });
+        }
+
+        function getToastIcon(type) {
+            switch(type) {
+                case 'success': return 'bi-check-circle-fill';
+                case 'error': return 'bi-exclamation-triangle-fill';
+                case 'warning': return 'bi-exclamation-triangle-fill';
+                case 'info': return 'bi-info-circle-fill';
+                default: return 'bi-info-circle-fill';
+            }
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

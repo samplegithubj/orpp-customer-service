@@ -25,6 +25,9 @@
       background: linear-gradient(180deg, #f5f7fa 0%, #e4e9f0 100%);
       color: #212529;
       line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
 
     /* HEADER */
@@ -119,7 +122,7 @@
       padding: 1rem;
     }
 
-    .floor-group, .person-group { display: none; }
+    .floor-group, .person-group, .group-size-group { display: none; }
 
     /* LOGIN PAGE */
     #loginPage {
@@ -166,6 +169,55 @@
       color: #721c24;
       border: 1px solid #f5c6cb;
     }
+
+    /* FOOTER */
+    .footer {
+      background-color: var(--primary-dark);
+      color: white;
+      padding: 2rem 0;
+      margin-top: auto;
+    }
+    .footer h5 {
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    .footer .contact-item {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 0.75rem;
+    }
+    .footer .contact-icon {
+      margin-right: 10px;
+      font-size: 1.2rem;
+      min-width: 24px;
+    }
+    .footer a {
+      color: #e3f2fd;
+      text-decoration: none;
+    }
+    .footer a:hover {
+      color: white;
+      text-decoration: underline;
+    }
+    
+    /* New styles for ID search flow */
+    .form-section {
+      display: none;
+    }
+    .form-section.active {
+      display: block;
+    }
+    .read-only-field {
+      background-color: #f8f9fa;
+      border: 1px solid #ced4da;
+      color: #6c757d;
+      cursor: not-allowed;
+    }
+    .read-only-field:focus {
+      background-color: #f8f9fa;
+      border-color: #ced4da;
+      box-shadow: none;
+    }
   </style>
 </head>
 
@@ -178,7 +230,7 @@
   <!-- LOGIN PAGE -->
   <section id="loginPage">
     <div class="login-card">
-      <h4 class="text-center mb-4 text-primary">Officer Login</h4>
+      <h4 class="text-center mb-4 text-primary">ORPP Login</h4>
       <form id="loginForm">
         <div class="mb-3">
           <label for="email" class="form-label">Email address</label>
@@ -198,13 +250,13 @@
 
   <!-- HEADER -->
   <header class="header d-none" id="mainHeader">
-    <img src="assets/coat-of-arms.png" alt="Kenya Coat of Arms" class="logo-left" />
-    <img src="assets/orpp-logo.png" alt="ORPP Logo" class="logo-right" />
+    <img src="./assets/coat-of-arms.png" alt="Kenya Coat of Arms" class="logo-left" />
+    <img src="./assets/orpp-logo.png" alt="ORPP Logo" class="logo-right" />
     <div class="header-content">
         <h1>Office of the Registrar of Political Parties (ORPP)</h1>
         <p>Customer Service Form</p>
     </div>
-</header>
+  </header>
 
   <!-- NAV PANEL BELOW HEADER -->
   <div class="auth-panel d-none" id="authPanel">
@@ -216,17 +268,9 @@
   <!-- MAIN FORM -->
   <main id="formPage" class="form-container d-none" role="main">
     <form id="customerForm" class="needs-validation" novalidate>
+      <!-- ID Search Section (Always visible) -->
+      <div class="form-section active" id="idSearchSection">
         <div class="row g-3">
-  
-          <!-- Ticket Number Dropdown -->
-          <div class="col-md-6">
-            <label for="ticketNumber" class="form-label">Ticket Number *</label>
-            <select id="ticketNumber" name="ticketNumber" class="form-select ticket-dropdown" required>
-              <option value="">Select Ticket</option>
-            </select>
-            <div class="invalid-feedback">Select a ticket number.</div>
-          </div>
-  
           <!-- ID No + Search Button -->
           <div class="col-md-8">
             <label for="idNo" class="form-label">ID No / Passport *</label>
@@ -239,7 +283,12 @@
           <div class="col-12">
             <small id="lookupResult" class="lookup-result"></small>
           </div>
-  
+        </div>
+      </div>
+      
+      <!-- Customer Details Section (Hidden until search) -->
+      <div class="form-section" id="customerDetailsSection">
+        <div class="row g-3">
           <!-- Name -->
           <div class="col-md-6">
             <label for="name" class="form-label">Full Name *</label>
@@ -294,22 +343,21 @@
             <select id="department" name="department" class="form-select" required>
               <option value="">Select Department</option>
               <option>Accounting Services</option>
-<option>Administration</option>
-<option>Compliance</option>
-<option>Corporate Communications</option>
-<option>Field Services Coordination</option>
-<option>Finance & Political Parties Fund</option>
-<option>Human Resource Management</option>
-<option>ICT</option>
-<option>Internal Audit & Assurance</option>
-<option>Legal & Advisory Services</option>
-<option>Partnerships & Resource Mobilization</option>
-<option>Planning & Research</option>
-<option>Political Parties Capacity Building</option>
-<option>Records Management</option>
-<option>Registration</option>
-<option>Supply Chain Management</option>
-
+              <option>Administration</option>
+              <option>Compliance</option>
+              <option>Corporate Communications</option>
+              <option>Field Services Coordination</option>
+              <option>Finance & Political Parties Fund</option>
+              <option>Human Resource Management</option>
+              <option>ICT</option>
+              <option>Internal Audit & Assurance</option>
+              <option>Legal & Advisory Services</option>
+              <option>Partnerships & Resource Mobilization</option>
+              <option>Planning & Research</option>
+              <option>Political Parties Capacity Building</option>
+              <option>Records Management</option>
+              <option>Registration</option>
+              <option>Supply Chain Management</option>
             </select>
             <div class="invalid-feedback">Select department.</div>
           </div>
@@ -344,11 +392,39 @@
             <input id="otherReason" name="otherReason" class="form-control" placeholder="Type your reason...">
             <div class="invalid-feedback">Reason cannot be "Personal".</div>
           </div>
+
+          <!-- Individual or Team/Group -->
+          <div class="col-md-6">
+            <label for="visitType" class="form-label">Visit Type *</label>
+            <select id="visitType" name="visitType" class="form-select" required>
+              <option value="">Select Type</option>
+              <option value="Individual">Individual</option>
+              <option value="Team/Group">Team/Group</option>
+            </select>
+            <div class="invalid-feedback">Select visit type.</div>
+          </div>
+
+          <!-- Group Size (Only for Team/Group) -->
+          <div class="col-md-6 group-size-group" id="groupSizeGroup">
+            <label for="groupSize" class="form-label">Number of People *</label>
+            <input type="number" id="groupSize" name="groupSize" class="form-control" min="2" max="50" placeholder="Enter number">
+            <div class="invalid-feedback">Enter number of people (2-50).</div>
+          </div>
+
+          <!-- Ticket Number Dropdown -->
+          <div class="col-md-6">
+            <label for="ticketNumber" class="form-label">Ticket Number *</label>
+            <select id="ticketNumber" name="ticketNumber" class="form-select ticket-dropdown" required>
+              <option value="">Select Ticket</option>
+            </select>
+            <div class="invalid-feedback">Select a ticket number.</div>
+          </div>
   
           <!-- Consent -->
           <div class="col-12">
             <h5 class="mt-4">Consent</h5>
-            <p class="text-muted">I consent to the collection and processing of my personal information by ORPP.</p>
+            <p class="text-muted">I hereby consent to the collection and processing of my personal information by the Office of the Registrar of Political Parties (ORPP) for official use to improve our service delivery measures including obtaining feedback, and maintenance of customer records in accordance with the Data Protection Act Cap 411C. 
+            <br>  The customer information will be treated with utmost confidentiality and used solely for the stated purposes.</p>
             <div class="form-check">
               <input id="consentGiven" name="consentGiven" type="checkbox" class="form-check-input" required>
               <label for="consentGiven" class="form-check-label">I consent</label>
@@ -359,9 +435,11 @@
           <!-- Submit -->
           <div class="col-12 mt-4">
             <button id="submitBtn" class="btn btn-primary w-100" type="submit">Submit & Print Ticket</button>
+            <button type="button" id="backToSearchBtn" class="btn btn-secondary w-100 mt-2">Back to ID Search</button>
           </div>
         </div>
-      </form>
+      </div>
+    </form>
   </main>
 
   <!-- CONFIRMATION -->
@@ -374,12 +452,111 @@
     </div>
   </section>
 
+  <!-- FOOTER -->
+<footer class="footer d-none" id="mainFooter">
+  <div class="container">
+    <div class="row">
+      <!-- Contact Information -->
+      <div class="col-lg-4 col-md-6 mb-4">
+        <h5><i class="bi bi-geo-alt-fill"></i> Location</h5>
+        <p class="mb-3">Lion Place, 1st, 2nd & 4th Floors<br>Karuna Close, Waiyaki Way, Westlands<br>P. O. Box 1131-00606, Sarit Centre, Nairobi</p>
+        
+        <h6 class="mt-4"><i class="bi bi-telephone-fill"></i> Contact Channels</h6>
+        <div class="contact-item">
+          <span class="contact-icon"><i class="bi bi-telephone"></i></span>
+          <span>+254 (0) 20 402 2000</span>
+        </div>
+        <div class="contact-item">
+          <span class="contact-icon"><i class="bi bi-envelope"></i></span>
+          <a href="mailto:info@orpp.or.ke">info@orpp.or.ke</a>
+        </div>
+        <div class="contact-item">
+          <span class="contact-icon"><i class="bi bi-globe"></i></span>
+          <a href="https://www.orpp.or.ke" target="_blank">www.orpp.or.ke</a>
+        </div>
+      </div>
+
+      <!-- Quick Links & Procedures -->
+      <div class="col-lg-4 col-md-6 mb-4">
+        <h5><i class="bi bi-info-circle-fill"></i> Quick Access</h5>
+        <ul class="list-unstyled">
+          <li class="mb-2">
+            <a href="https://orpp.or.ke/contact-us/" class="text-light text-decoration-none">
+              <i class="bi bi-chat-left-text me-2"></i>Complaints Procedure
+            </a>
+          </li>
+          <li class="mb-2">
+            <a href="https://www.orpp.or.ke" class="text-light text-decoration-none">
+              <i class="bi bi-file-earmark-text me-2"></i>Access to Information
+            </a>
+          </li>
+                    <li class="mb-2">
+            <a href="https://orpp.or.ke/service-charter/" class="text-light text-decoration-none">
+              <i class="bi bi-question-circle me-2"></i>Customer Service Charter
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Additional Information -->
+      <div class="col-lg-4 col-md-12 mb-4">
+        <h5><i class="bi bi-building"></i> About ORPP</h5>
+        <p class="mb-3">The Office of the Registrar of Political Parties (ORPP) is an independent office established under the Political Parties Act, 2011 to regulate, monitor and investigate the activities of political parties in Kenya.</p>
+        
+        <h6><i class="bi bi-clock-history"></i> Service Hours</h6>
+        <p class="mb-0">Monday - Friday: 8:00 AM - 5:00 PM<br>Closed on Weekends & Public Holidays</p>
+      </div>
+    </div>
+
+    <!-- Footer Bottom Section -->
+    <div class="footer-bottom border-top border-light pt-3 mt-3">
+      <div class="row align-items-center">
+        <!-- Copyright -->
+        <div class="col-md-4 text-center text-md-start mb-2 mb-md-0">
+          <small>Copyright © 2025 ORPP. All Rights Reserved</small>
+        </div>
+        
+        <!-- Data Privacy Statement -->
+        <div class="col-md-4 text-center mb-2 mb-md-0">
+          <a href="https://orpp.or.ke/data-privacy-statement/" 
+             target="_blank" 
+             class="text-light text-decoration-none">
+            <i class="bi bi-shield-lock me-1"></i>Data Privacy Statement
+          </a>
+        </div>
+        
+        <!-- Social Media Links -->
+        <div class="col-md-4 text-center text-md-end">
+          <div class="social-links">
+            <a href="https://www.facebook.com/ORPPKE" class="text-light me-3" title="Facebook">
+              <i class="bi bi-facebook"></i>
+            </a>
+            
+            <a href="https://x.com/ORPPKenya" class="text-light me-3" title="Twitter/X">
+              <i class="bi bi-twitter-x"></i>
+            </a>
+            <a href="https://www.youtube.com/@orppkenya5436" class="text-light me-3" title="YouTube">
+              <i class="bi bi-youtube"></i>
+            </a>
+            <a href="https://www.instagram.com/orpp_kenya?igsh=N2Y0NWttamIxbmM4" class="text-light" title="Instagram">
+              <i class="bi bi-instagram"></i>
+            </a>
+            <a href="https://www.tiktok.com/@orppkenya_official?_r=1&_t=ZM-91Te5SZ58PM" class="text-light me-3" title="TikTok">
+              <i class="bi bi-tiktok"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <!-- MySQL Sync Script -->
   <script>
     // MySQL Sync Class - Add this before your existing Firebase code
-    const MYSQL_SYNC_API = 'http://localhost:3001'; // Change to your server URL
+    const MYSQL_SYNC_API = 'https://your-backend-domain.com'; // CHANGE TO YOUR PRODUCTION SERVER URL
 
     class MySQLSync {
         constructor() {
@@ -509,6 +686,12 @@
     const authPanel = document.getElementById('authPanel');
     const formPage = document.getElementById('formPage');
     const loggedInEmail = document.getElementById('loggedInEmail');
+    const mainFooter = document.getElementById('mainFooter');
+    
+    // New elements for ID search flow
+    const idSearchSection = document.getElementById('idSearchSection');
+    const customerDetailsSection = document.getElementById('customerDetailsSection');
+    const backToSearchBtn = document.getElementById('backToSearchBtn');
 
     // === PASSWORD TOGGLE ===
     document.getElementById('togglePassword').addEventListener('click', () => {
@@ -554,46 +737,101 @@
         });
     });
 
-    // === AUTH STATE MANAGEMENT ===
-    auth.onAuthStateChanged(user => {
+    // Function to show customer interface
+    function showCustomerInterface(user) {
+      loginPage.classList.add('d-none');
+      mainHeader.classList.remove('d-none');
+      authPanel.classList.remove('d-none');
+      formPage.classList.remove('d-none');
+      mainFooter.classList.remove('d-none');
+      loggedInEmail.textContent = `Logged in as: ${user.email}`;
+    }
+
+    // Function to show login interface
+    function showLoginInterface() {
+      loginPage.classList.remove('d-none');
+      mainHeader.classList.add('d-none');
+      authPanel.classList.add('d-none');
+      formPage.classList.add('d-none');
+      mainFooter.classList.add('d-none');
+    }
+
+    // === AUTH STATE MANAGEMENT WITH ROLE-BASED REDIRECT ===
+    auth.onAuthStateChanged(async user => {
       if (user) {
-        loginPage.classList.add('d-none');
-        mainHeader.classList.remove('d-none');
-        authPanel.classList.remove('d-none');
-        formPage.classList.remove('d-none');
-        loggedInEmail.textContent = 'Logged in as: ' + user.email;
+        try {
+          // Get user data from Firestore to check role
+          const userDoc = await db.collection('users').doc(user.uid).get();
+          
+          if (userDoc.exists) {
+            const userData = userDoc.data();
+            const userRole = userData.role;
+            
+            console.log('User role:', userRole);
+            
+            // Redirect based on role
+            if (userRole === 'HOD') {
+              // HOD goes to admin interface
+              window.location.href = 'admin.html';
+              return; // Important: stop execution here
+            } else if (userRole === 'serving_officer') {
+              // Serving officers go to officer interface
+              window.location.href = 'officer.html';
+              return; // Important: stop execution here
+            } else {
+              // Regular customers or other roles stay on customer form
+              console.log('Customer user, staying on index.html');
+              showCustomerInterface(user);
+              return;
+            }
+          } else {
+            // User document not found, treat as customer
+            console.log('User document not found, treating as customer');
+            showCustomerInterface(user);
+            return;
+          }
+        } catch (error) {
+          console.error('Error checking user role:', error);
+          // On error, treat as customer
+          showCustomerInterface(user);
+          return;
+        }
       } else {
-        // Show login, hide everything else
-        loginPage.classList.remove('d-none');
-        mainHeader.classList.add('d-none');
-        authPanel.classList.add('d-none');
-        formPage.classList.add('d-none');
+        // Not logged in - show login page
+        showLoginInterface();
       }
     });
 
     // === BUTTON ACTIONS ===
     document.getElementById('btnLogout').addEventListener('click', () => auth.signOut());
-    document.getElementById('btnAdmin').addEventListener('click', () => {
-      window.location.href = 'https://orpp-customer-service.web.app/admin.html';
+    document.getElementById('btnAdmin').addEventListener('click', async () => {
+      try {
+        const user = auth.currentUser;
+        if (user) {
+          const userDoc = await db.collection('users').doc(user.uid).get();
+          if (userDoc.exists) {
+            const userData = userDoc.data();
+            if (userData.role === 'HOD' || (userData.permissions && userData.permissions.can_manage_users)) {
+              window.location.href = 'admin.html';
+            } else {
+              alert('Access denied. HOD permissions required.');
+            }
+          } else {
+            alert('Access denied. Admin permissions required.');
+          }
+        }
+      } catch (error) {
+        console.error('Error checking admin access:', error);
+        alert('Error verifying permissions.');
+      }
     });
   </script>
 
-  <!-- Keep your existing Firestore ticket system script below -->
+  <!-- Firestore ticket system script -->
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      // Firebase Init
-      const firebaseConfig = {
-        apiKey: "AIzaSyBQXkCkRrlb8uXuOlfvliabCmoocF18zHw",
-        authDomain: "orpp-customer-service.firebaseapp.com",
-        projectId: "orpp-customer-service",
-        storageBucket: "orpp-customer-service.firebasestorage.app",
-        messagingSenderId: "945235769891",
-        appId: "1:945235769891:web:60a0c68884f88a4c154f96"
-      };
-      firebase.initializeApp(firebaseConfig);
       const db = firebase.firestore();
       window.db = db;
-    //   firebase.auth().signInAnonymously();
 
       const today = new Date().toISOString().split('T')[0];
 
@@ -636,6 +874,77 @@
         }
       }
 
+      // Function to show customer details section
+      function showCustomerDetailsSection() {
+        idSearchSection.classList.remove('active');
+        customerDetailsSection.classList.add('active');
+      }
+
+      // Function to show ID search section
+      function showIdSearchSection() {
+        customerDetailsSection.classList.remove('active');
+        idSearchSection.classList.add('active');
+        
+        // Clear ALL form fields when going back to search
+        document.getElementById('idNo').value = ''; // Clear the ID field
+        document.getElementById('name').value = '';
+        document.getElementById('phoneNumber').value = '';
+        document.getElementById('hqRegion').value = '';
+        document.getElementById('floor').value = '';
+        document.getElementById('department').value = '';
+        document.getElementById('personToSee').value = '';
+        document.getElementById('reasonForVisit').value = '';
+        document.getElementById('otherReason').value = '';
+        document.getElementById('visitType').value = '';
+        document.getElementById('groupSize').value = '';
+        document.getElementById('ticketNumber').innerHTML = '<option value="">Select Ticket</option>';
+        document.getElementById('consentGiven').checked = false;
+        
+        // Reset form validation
+        document.getElementById('customerForm').classList.remove('was-validated');
+        
+        // Remove read-only styling
+        document.getElementById('name').classList.remove('read-only-field');
+        document.getElementById('phoneNumber').classList.remove('read-only-field');
+        document.getElementById('name').readOnly = false;
+        document.getElementById('phoneNumber').readOnly = false;
+        
+        // Clear lookup result
+        document.getElementById('lookupResult').textContent = '';
+        
+        // Reset form sections
+        document.getElementById('floorGroup').style.display = 'none';
+        document.getElementById('personGroup').style.display = 'none';
+        document.getElementById('groupSizeGroup').style.display = 'none';
+        document.getElementById('otherReasonContainer').classList.add('d-none');
+      }
+
+      // Back to search button
+      backToSearchBtn.addEventListener('click', showIdSearchSection);
+
+      // Clear form when ID field is focused after search
+      document.getElementById('idNo').addEventListener('focus', function() {
+        // Only clear if we're in the customer details section (after a search)
+        if (customerDetailsSection.classList.contains('active')) {
+          showIdSearchSection();
+        }
+      });
+
+      // Visit Type Toggle
+      document.getElementById('visitType').addEventListener('change', function() {
+        const groupSizeGroup = document.getElementById('groupSizeGroup');
+        const groupSizeInput = document.getElementById('groupSize');
+        
+        if (this.value === 'Team/Group') {
+          groupSizeGroup.style.display = 'block';
+          groupSizeInput.required = true;
+        } else {
+          groupSizeGroup.style.display = 'none';
+          groupSizeInput.required = false;
+          groupSizeInput.value = '';
+        }
+      });
+
       document.getElementById('searchBtn').addEventListener('click', async () => {
         const idNo = document.getElementById('idNo').value.trim();
         const resultEl = document.getElementById('lookupResult');
@@ -660,12 +969,31 @@
             const data = snap.docs[0].data();
             document.getElementById('name').value = data.name || '';
             document.getElementById('phoneNumber').value = data.phoneNumber || '';
+            
+            // Make name and phone number read-only for existing customers
+            document.getElementById('name').classList.add('read-only-field');
+            document.getElementById('phoneNumber').classList.add('read-only-field');
+            document.getElementById('name').readOnly = true;
+            document.getElementById('phoneNumber').readOnly = true;
+            
             resultEl.textContent = 'Welcome back! Details loaded.';
             resultEl.style.color = 'green';
           } else {
+            // New customer - keep fields editable
+            document.getElementById('name').value = '';
+            document.getElementById('phoneNumber').value = '';
+            document.getElementById('name').classList.remove('read-only-field');
+            document.getElementById('phoneNumber').classList.remove('read-only-field');
+            document.getElementById('name').readOnly = false;
+            document.getElementById('phoneNumber').readOnly = false;
+            
             resultEl.textContent = 'New customer. Please fill details.';
             resultEl.style.color = '#1a56db';
           }
+          
+          // Show customer details section after search
+          showCustomerDetailsSection();
+          
         } catch (err) {
           console.error("Search error:", err);
           resultEl.textContent = 'Search failed. Index building?';
@@ -756,22 +1084,27 @@
           ? (document.getElementById('otherReason').value.trim() || 'Other')
           : document.getElementById('reasonForVisit').value;
 
-          const data = {
-  ticketNumber,
-  idNo: document.getElementById('idNo').value.trim(),
-  name: document.getElementById('name').value.trim(),
-  phoneNumber: document.getElementById('phoneNumber').value.trim(),
-  hqRegion: region,
-  floor: region === 'HQ' ? document.getElementById('floor').value : null,
-  department: document.getElementById('department').value,
-  personToSee: region === 'HQ' ? document.getElementById('personToSee').value.trim() : null,
-  reasonForVisit: reason,
-  timeIn: new Date().toTimeString().slice(0, 5),
-  date: today,  // This saves the date in YYYY-MM-DD format
-  dateIn: new Date().toISOString().split('T')[0],  // Alternative date field
-  status: 'Pending',
-  createdAt: firebase.firestore.FieldValue.serverTimestamp()  // This saves full timestamp
-};
+        const visitType = document.getElementById('visitType').value;
+        const groupSize = visitType === 'Team/Group' ? parseInt(document.getElementById('groupSize').value) : 1;
+
+        const data = {
+          ticketNumber,
+          idNo: document.getElementById('idNo').value.trim(),
+          name: document.getElementById('name').value.trim(),
+          phoneNumber: document.getElementById('phoneNumber').value.trim(),
+          hqRegion: region,
+          floor: region === 'HQ' ? document.getElementById('floor').value : null,
+          department: document.getElementById('department').value,
+          personToSee: region === 'HQ' ? document.getElementById('personToSee').value.trim() : null,
+          reasonForVisit: reason,
+          visitType: visitType,
+          groupSize: groupSize,
+          timeIn: new Date().toTimeString().slice(0, 5),
+          date: today,
+          dateIn: new Date().toISOString().split('T')[0],
+          status: 'Pending',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
 
         try {
           // Save to Firebase first (primary)
@@ -813,24 +1146,22 @@
         document.getElementById('finalTicketNo').textContent = `TICKET #${ticket.toString().padStart(2, '0')}`;
         document.getElementById('formPage').classList.add('d-none');
         document.getElementById('confirmation').classList.remove('d-none');
+        document.getElementById('mainFooter').classList.add('d-none');
       }
 
       document.getElementById('doneBtn').addEventListener('click', () => {
-        document.getElementById('customerForm').reset();
-        document.getElementById('customerForm').classList.remove('was-validated');
-        document.getElementById('lookupResult').textContent = '';
-        document.getElementById('floorGroup').style.display = 'none';
-        document.getElementById('personGroup').style.display = 'none';
-        document.getElementById('otherReasonContainer').classList.add('d-none');
+        // Reset to ID search section
+        showIdSearchSection();
+        
+        // Hide confirmation and show form
         document.getElementById('confirmation').classList.add('d-none');
         document.getElementById('formPage').classList.remove('d-none');
-        updateTicketDropdown();
+        document.getElementById('mainFooter').classList.remove('d-none');
       });
 
-      // Initial load
-      updateTicketDropdown();
+      // Initial load - show only ID search section
+      showIdSearchSection();
     });
   </script>
-  <script src="scripts/utils.js"></script>
 </body>
 </html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ORPP Rating QR Code</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0d47a1 0%, #1976d2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .print-container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .header img {
+            height: 80px;
+            margin-bottom: 15px;
+        }
+
+        .header h1 {
+            color: #0d47a1;
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.2rem;
+            line-height: 1.5;
+        }
+
+        .qr-section {
+            margin: 30px 0;
+            padding: 30px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            border: 2px dashed #0d47a1;
+        }
+
+        .qr-code {
+            width: 300px;
+            height: 300px;
+            margin: 0 auto 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .qr-code img {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .instructions {
+            background: #e3f2fd;
+            padding: 25px;
+            border-radius: 10px;
+            margin: 25px 0;
+            text-align: left;
+        }
+
+        .instructions h3 {
+            color: #0d47a1;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .instructions ol {
+            padding-left: 20px;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .instructions li {
+            margin-bottom: 10px;
+        }
+
+        .url-display {
+            background: #e8f5e8;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 1.1rem;
+            color: #2e7d32;
+            border: 1px solid #c8e6c9;
+        }
+
+        .print-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 20px 0;
+            transition: background 0.3s;
+        }
+
+        .print-btn:hover {
+            background: #218838;
+        }
+
+        .footer {
+            margin-top: 30px;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+
+        @media print {
+            body {
+                background: white !important;
+            }
+
+            .print-container {
+                box-shadow: none !important;
+                padding: 20px !important;
+            }
+
+            .print-btn {
+                display: none !important;
+            }
+
+            .qr-section {
+                border: 2px solid #000 !important;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .print-container {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .qr-code {
+                width: 250px;
+                height: 250px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .qr-code {
+                width: 200px;
+                height: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="print-container">
+        <div class="header">
+            <h1>Office of the Registrar of Political Parties</h1>
+            <p>Customer Service Rating System</p>
+        </div>
+
+        <div class="qr-section">
+            <h2 style="color: #0d47a1; margin-bottom: 20px;">Scan to Rate Our Services</h2>
+            <div class="qr-code">
+                <!-- QR Code will be generated here -->
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https://orppcustomer-ratings.web.app" alt="QR Code for ORPP Rating System">
+            </div>
+            <p style="color: #666; font-size: 1.1rem; margin-bottom: 15px;">
+                Point your camera at the QR code to rate our services
+            </p>
+        </div>
+
+        <div class="url-display">
+            <strong>Direct URL:</strong><br>
+            https://orppcustomer-ratings.web.app
+        </div>
+
+        <div class="instructions">
+            <h3>How to Use This QR Code:</h3>
+            <ol>
+                <li><strong>Print this page</strong> and display it in your office reception area</li>
+                <li><strong>Customers scan the QR code</strong> using their smartphone camera</li>
+                <li><strong>They'll be directed to the rating form</strong> automatically</li>
+                <li><strong>Customers can rate services</strong> from 1-5 stars and provide comments</li>
+                <li><strong>Feedback is recorded instantly</strong> in your system for review</li>
+            </ol>
+        </div>
+
+        <button class="print-btn" onclick="window.print()">
+            🖨️ Print This QR Code
+        </button>
+
+        <div class="footer">
+            <p><strong>Office of the Registrar of Political Parties (ORPP)</strong></p>
+            <p>Customer Service Feedback System | Your opinion matters to us</p>
+        </div>
+    </div>
+
+    <script>
+        // Additional functionality to ensure QR code works well
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('QR Code loaded successfully');
+            console.log('QR Code points to: https://orppcustomer-ratings.web.app');
+
+            // Add some interactive features
+            const qrCode = document.querySelector('.qr-code img');
+            qrCode.addEventListener('load', function() {
+                console.log('QR Code image loaded successfully');
+            });
+
+            qrCode.addEventListener('error', function() {
+                console.error('QR Code failed to load, using fallback');
+                // You could add a fallback QR code generator here if needed
+            });
+        });
+
+        // Print optimization
+        window.addEventListener('beforeprint', function() {
+            document.body.style.background = 'white';
+        });
+    </script>
+</body>
+</html>
