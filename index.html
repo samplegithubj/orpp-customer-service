@@ -218,6 +218,36 @@
       border-color: #ced4da;
       box-shadow: none;
     }
+
+    /* Person to See dropdown styling */
+    .person-dropdown-container {
+      position: relative;
+    }
+    .person-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: white;
+      border: 1px solid #ced4da;
+      border-top: none;
+      border-radius: 0 0 0.375rem 0.375rem;
+      max-height: 200px;
+      overflow-y: auto;
+      z-index: 1000;
+      display: none;
+    }
+    .person-option {
+      padding: 8px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid #f8f9fa;
+    }
+    .person-option:hover {
+      background-color: #f8f9fa;
+    }
+    .person-option:last-child {
+      border-bottom: none;
+    }
   </style>
 </head>
 
@@ -315,7 +345,7 @@
               <option>Isiolo</option>
               <option>Nakuru</option>
               <option>Uasin Gishu</option>
-              <option>Nyandarua</option>
+              <option>Nyahururu</option>
               <option>Garissa</option>
               <option>Kilifi</option>
               <option>Nyeri</option>
@@ -344,6 +374,7 @@
               <option value="">Select Department</option>
               <option>Accounting Services</option>
               <option>Administration</option>
+              <option>Assistant Registrar of Political Parties</option>
               <option>Compliance</option>
               <option>Corporate Communications</option>
               <option>Field Services Coordination</option>
@@ -357,15 +388,21 @@
               <option>Political Parties Capacity Building</option>
               <option>Records Management</option>
               <option>Registration</option>
+              <option>Registrar of Political Parties</option>
               <option>Supply Chain Management</option>
             </select>
             <div class="invalid-feedback">Select department.</div>
           </div>
   
-          <!-- Person to See (Only for HQ) -->
+          <!-- Person to See (Only for HQ) - Updated with dropdown -->
           <div class="col-md-6 person-group" id="personGroup">
             <label for="personToSee" class="form-label">Person to See *</label>
-            <input id="personToSee" name="personToSee" class="form-control" placeholder="Enter officer name">
+            <div class="person-dropdown-container">
+              <input type="text" id="personToSee" name="personToSee" class="form-control" 
+                     placeholder="Start typing or click to select" autocomplete="off" required>
+              <div id="personDropdown" class="person-dropdown"></div>
+            </div>
+            <div class="invalid-feedback">Please select a person to see.</div>
           </div>
   
           <!-- Reason for Visit -->
@@ -678,6 +715,43 @@
     const auth = firebase.auth();
     const db = firebase.firestore();
 
+    // === DEPARTMENT OFFICERS MAPPING ===
+    // This is dummy data - replace with your actual officer names
+    const departmentOfficers = {
+      // HQ Departments
+      'ICT': ['Bryan Alphayo Odhiambo', 'Josephat Palanga Nyongesa', 'Lenard Kibet Rotich', 'Robert Gakuo Waithaka'],
+      'Accounting Services': ['Douglas Wanzala Osores', 'Gladys Onaya Morara', 'James Amos Ekasiba', 'Josephat Muli Kombo', 'Mona Akinyi Orowe', 'Nicholas Kiunga Kaburu', 'Stellamaris Mutindi Kioko'],
+      'Administration': ['Lailac Awuor Ayoma', 'Christopher Kipkoech', 'Daniel Mnangat', 'David Sejero', 'Erickson Mutisya John', 'Gabriel Ojiambo Ouma', 'Hilda Chari Birya', 'Harrison Kalama Karisa', 'Isack Osman Hussein', 'Jane Njeri Kamau', 'Josephine Wanjiru Mbugua', 'Lillian Njeri Nduati', 'Maryline Wanjiru Kimani', 'Mathew Kiprotich', 'Mary Wambui Ngaii', 'Phares Njiiri Mukuria', 'Ruth Barongo Kerito', 'Stephen Mogaka Ondieki', 'Winnie Mutheu Kaloki'],
+      'Compliance': ['Daniel Ngugi Kinuthia', 'Frankline Oramat Lekakeny', 'Getrude Mbithe Muasya', 'Geraldine Ferraroh Mukele', 'Hassan Anzofu Maloba', 'Joyce Margaret Onyango', 'Loserian Tukei Lodupo', 'Mercy Jepchumba Kiptoo', 'Winn Karimi Mbaabu'],
+      'Corporate Communications': ['Brenda Nduta Kamau', 'David Wanyoike Mugo', 'Damaris Wambui Mwaniki', 'Elizabeth Mutile Nguma', 'Karen Nyambura Kimani', 'John Mutethia Mberia', 'Richard Odhiambo Omondi'],
+      'Field Services Coordination': ['Joshua	Ngala	Ouma', 'Lucy	Kemunto	Nyagwoka'],
+      'Finance & Political Parties Fund': ['Joshua Masila Kimulu', 'Kelvin Kibor Yatich', 'Mathew Lemain Sinteria'],
+      'Human Resource Management': ['Abdiaziz Issack Mohamed', 'Damaris Josy Mwendwa', 'Elizabeth Wakesho Katuu', 'Joyce Wambui Njoroge', 'Mary Mali Kavindu', 'Miriam Wambui Mwaniki'],
+      'Internal Audit & Assurance': ['Naum	Chemesunde	Kosgey'],
+      'Legal & Advisory Services': ['Chrispinus Wakoko Wafula', 'Elizabeth Wangai Ndwiga'],
+      'Partnerships & Resource Mobilization': ['Beatrice	Muthoni	Nderi', 'Kenneth	Kariuki	Kaniah'],
+      'Planning & Research': ['Abdirahman Abdullahi Hussein', 'Beatrice Adera Amollo', 'Joseph Kanja Kariuki'],
+      'Political Parties Capacity Building': ['Anastacia	Njeri	Kaberere', 'Doreen	Wanjiku	Maina'],
+      'Records Management': ['Duncan Odhiambo Njoga', 'Julia Lando Ngoche', 'Justus Kaburu Osoro', 'Joan Jepchirchir Sirma', 'Mathew Kiprop Siror', 'Naomi Muhando', 'Patriciah Muthoni Mugo', 'Sabdiyo Molu Ibrae', 'Saqib Shuku Kazungu', 'Victoria Mutheu Michael', 'Winnfred Chiku Mbotela', 'Winnie Buyaki Ocharo'],
+      'Registration': ['Amanda Wangari Maseno', 'George Odongo Kimah', 'Mary Wanza Maingi', 'Locha Erukudi'],
+      'Supply Chain Management': ['Boniface Makumi Mwololo', 'Christine Makena Kithinji', 'Esther Nyathira Kiarie', 'Netty Amondi Ombuoro', 'Eunice Wahu Njoroge'],
+      'Assistant Registrar of Political Parties': ['Ali	Abdullahi	Surraw', 'Agatha Wanjiku Wahome', 'Florene	Tabu	Birya'],
+      'Registrar of Political Parties': ['John Cox Lorionokou'],
+      // Regional Offices - Field Services Coordination
+      'Mombasa': ['Chinyavu	Tom	Kadenge', 'Joseph	Kitsango	Raya', 'Susane	Shighadi	Mwaingo'],
+      'Machakos': ['Janet	Hope	Nandwa', 'Lucia	Nduki	Kilonzo'],
+      'Isiolo': ['Gullied	Isaack	Mohamed', 'Hassan	Abdisalan	Mohammed'],
+      'Nakuru': ['David	Longorok	Emase', 'John	Mwaura	Wairimu'],
+      'Uasin Gishu': ['Adams	Kibiwot	Kipkoskei'],
+      'Nyahururu': ['Charles	Kiambi	Njagi', 'James	Munge	Michuki'],
+      'Garissa': ['Ifrah	Isaak	Ibrahim', 'Ismail	Muktar	Khalif'],
+      'Kilifi': ['Laura	Nimwaka	Mbaji', 'Marjorie	Damaris	Okeyo'],
+      'Nyeri': ['Judy	Gathoni	Ngaruiya', 'Daniel	Mwangi	Njambi'],
+      'Kisumu': ['Ezekiel	Odongo	Obonyo', 'Christine	Awuor	Bwana'],
+      'Trans-Nzoia': ['Serah	C.	Wachira', 'Evans	Kipila	Oloretu'],
+      'Bungoma': ['Willy	Kipkorir	Sigei', 'Adannoor	Ibrahim	Abdullahi']
+    };
+
     // === UI ELEMENTS ===
     const loginPage = document.getElementById('loginPage');
     const loginForm = document.getElementById('loginForm');
@@ -692,6 +766,10 @@
     const idSearchSection = document.getElementById('idSearchSection');
     const customerDetailsSection = document.getElementById('customerDetailsSection');
     const backToSearchBtn = document.getElementById('backToSearchBtn');
+
+    // Person to See dropdown elements
+    const personToSeeInput = document.getElementById('personToSee');
+    const personDropdown = document.getElementById('personDropdown');
 
     // === PASSWORD TOGGLE ===
     document.getElementById('togglePassword').addEventListener('click', () => {
@@ -841,6 +919,79 @@
         return region === 'HQ' ? `HQ_${floor.replace(' ', '')}` : region;
       }
 
+      // === PERSON TO SEE DROPDOWN FUNCTIONALITY ===
+      
+      // Function to update person dropdown based on department/region
+      function updatePersonDropdown() {
+        const region = document.getElementById('hqRegion').value;
+        const department = document.getElementById('department').value;
+        
+        let officers = [];
+        
+        if (region === 'HQ') {
+          // For HQ, use department-based officers
+          officers = departmentOfficers[department] || [];
+        } else {
+          // For regional offices, use region-based officers (Field Services Coordination)
+          officers = departmentOfficers[region] || [];
+        }
+        
+        // Clear previous dropdown
+        personDropdown.innerHTML = '';
+        
+        if (officers.length === 0) {
+          personDropdown.style.display = 'none';
+          return;
+        }
+        
+        // Add officers to dropdown
+        officers.forEach(officer => {
+          const option = document.createElement('div');
+          option.className = 'person-option';
+          option.textContent = officer;
+          option.addEventListener('click', () => {
+            personToSeeInput.value = officer;
+            personDropdown.style.display = 'none';
+            // Trigger validation
+            personToSeeInput.dispatchEvent(new Event('input'));
+          });
+          personDropdown.appendChild(option);
+        });
+      }
+
+      // Show dropdown when input is focused
+      personToSeeInput.addEventListener('focus', () => {
+        updatePersonDropdown();
+        personDropdown.style.display = 'block';
+      });
+
+      // Filter dropdown when typing
+      personToSeeInput.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase();
+        const options = personDropdown.querySelectorAll('.person-option');
+        let hasVisibleOptions = false;
+        
+        options.forEach(option => {
+          if (option.textContent.toLowerCase().includes(searchTerm)) {
+            option.style.display = 'block';
+            hasVisibleOptions = true;
+          } else {
+            option.style.display = 'none';
+          }
+        });
+        
+        personDropdown.style.display = hasVisibleOptions ? 'block' : 'none';
+      });
+
+      // Hide dropdown when clicking outside
+      document.addEventListener('click', (e) => {
+        if (!personToSeeInput.contains(e.target) && !personDropdown.contains(e.target)) {
+          personDropdown.style.display = 'none';
+        }
+      });
+
+      // === EXISTING FUNCTIONALITY ===
+
       async function updateTicketDropdown() {
         const location = getLocationKey();
         const select = document.getElementById('ticketNumber');
@@ -945,6 +1096,65 @@
         }
       });
 
+      // Department and Region change handlers
+      document.getElementById('department').addEventListener('change', updatePersonDropdown);
+      document.getElementById('hqRegion').addEventListener('change', function() {
+        const region = this.value;
+        const floorGroup = document.getElementById('floorGroup');
+        const personGroup = document.getElementById('personGroup');
+        const dept = document.getElementById('department');
+
+        floorGroup.style.display = 'none';
+        personGroup.style.display = 'none';
+        document.getElementById('floor').required = false;
+        document.getElementById('personToSee').required = false;
+
+        if (region === 'HQ') {
+          floorGroup.style.display = 'block';
+          personGroup.style.display = 'block';
+          document.getElementById('floor').required = true;
+          document.getElementById('personToSee').required = true;
+          dept.value = '';
+        } else if (region) {
+          dept.value = 'Field Services Coordination';
+          personGroup.style.display = 'block';
+          document.getElementById('personToSee').required = true;
+        } else {
+          dept.value = '';
+        }
+        
+        // Update person dropdown when region changes
+        updatePersonDropdown();
+        updateTicketDropdown();
+      });
+
+      document.getElementById('floor').addEventListener('change', updateTicketDropdown);
+
+      document.getElementById('reasonForVisit').addEventListener('change', () => {
+        const container = document.getElementById('otherReasonContainer');
+        const input = document.getElementById('otherReason');
+        if (document.getElementById('reasonForVisit').value === 'Other') {
+          container.classList.remove('d-none');
+          input.required = true;
+        } else {
+          container.classList.add('d-none');
+          input.required = false;
+          input.value = '';
+        }
+      });
+
+      // Add validation for "Personal" restriction
+      document.getElementById('otherReason').addEventListener('input', function() {
+        const value = this.value.trim().toLowerCase();
+        if (value === 'personal') {
+          this.setCustomValidity('Reason cannot be "Personal". Please specify the real reason for your visit.');
+          this.classList.add('is-invalid');
+        } else {
+          this.setCustomValidity('');
+          this.classList.remove('is-invalid');
+        }
+      });
+
       document.getElementById('searchBtn').addEventListener('click', async () => {
         const idNo = document.getElementById('idNo').value.trim();
         const resultEl = document.getElementById('lookupResult');
@@ -1001,58 +1211,6 @@
         }
       });
 
-      document.getElementById('hqRegion').addEventListener('change', () => {
-        const region = document.getElementById('hqRegion').value;
-        const floorGroup = document.getElementById('floorGroup');
-        const personGroup = document.getElementById('personGroup');
-        const dept = document.getElementById('department');
-
-        floorGroup.style.display = 'none';
-        personGroup.style.display = 'none';
-        document.getElementById('floor').required = false;
-        document.getElementById('personToSee').required = false;
-
-        if (region === 'HQ') {
-          floorGroup.style.display = 'block';
-          personGroup.style.display = 'block';
-          document.getElementById('floor').required = true;
-          document.getElementById('personToSee').required = true;
-          dept.value = '';
-        } else if (region) {
-          dept.value = 'Field Services Coordination';
-        } else {
-          dept.value = '';
-        }
-        updateTicketDropdown();
-      });
-
-      document.getElementById('floor').addEventListener('change', updateTicketDropdown);
-
-      document.getElementById('reasonForVisit').addEventListener('change', () => {
-        const container = document.getElementById('otherReasonContainer');
-        const input = document.getElementById('otherReason');
-        if (document.getElementById('reasonForVisit').value === 'Other') {
-          container.classList.remove('d-none');
-          input.required = true;
-        } else {
-          container.classList.add('d-none');
-          input.required = false;
-          input.value = '';
-        }
-      });
-
-      // Add validation for "Personal" restriction
-      document.getElementById('otherReason').addEventListener('input', function() {
-        const value = this.value.trim().toLowerCase();
-        if (value === 'personal') {
-          this.setCustomValidity('Reason cannot be "Personal". Please specify the real reason for your visit.');
-          this.classList.add('is-invalid');
-        } else {
-          this.setCustomValidity('');
-          this.classList.remove('is-invalid');
-        }
-      });
-
       document.getElementById('customerForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         
@@ -1095,7 +1253,7 @@
           hqRegion: region,
           floor: region === 'HQ' ? document.getElementById('floor').value : null,
           department: document.getElementById('department').value,
-          personToSee: region === 'HQ' ? document.getElementById('personToSee').value.trim() : null,
+          personToSee: document.getElementById('personToSee').value.trim(),
           reasonForVisit: reason,
           visitType: visitType,
           groupSize: groupSize,

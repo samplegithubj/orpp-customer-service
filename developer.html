@@ -109,6 +109,46 @@
             50% { opacity: 0.5; }
             100% { opacity: 1; }
         }
+        .officer-dropdown-container {
+            position: relative;
+        }
+        .officer-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #ced4da;
+            border-top: none;
+            border-radius: 0 0 0.375rem 0.375rem;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .officer-option {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f8f9fa;
+            transition: background-color 0.2s;
+        }
+        .officer-option:hover {
+            background-color: #e9ecef;
+        }
+        .officer-option:last-child {
+            border-bottom: none;
+        }
+        .officer-option.active {
+            background-color: #1a56db;
+            color: white;
+        }
+        .email-field {
+            background-color: #f8f9fa;
+            color: #495057;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
     </style>
 </head>
 <body>
@@ -247,22 +287,14 @@
                     <div class="card-body">
                         <form id="addUserForm">
                             <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Full Name *</label>
-                                    <input type="text" class="form-control" id="userName" required 
-                                           placeholder="Enter full name">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Email *</label>
-                                    <input type="email" class="form-control" id="userEmail" required 
-                                           placeholder="user@orpp.or.ke">
-                                </div>
+                                <!-- Department Selection -->
                                 <div class="col-md-6">
                                     <label class="form-label">Department *</label>
-                                    <select class="form-select" id="userDepartment" required onchange="toggleRegionField()">
+                                    <select class="form-select" id="userDepartment" required onchange="toggleRegionField(); updateOfficerDropdown();">
                                         <option value="">Select Department</option>
                                         <option>Accounting Services</option>
                                         <option>Administration</option>
+                                        <option>Assistant Registrar of Political Parties</option>
                                         <option>Compliance</option>
                                         <option>Corporate Communications</option>
                                         <option>Field Services Coordination</option>
@@ -276,9 +308,36 @@
                                         <option>Political Parties Capacity Building</option>
                                         <option>Records Management</option>
                                         <option>Registration</option>
+                                        <option>Registrar of Political Parties</option>
                                         <option>Supply Chain Management</option>
                                     </select>
                                 </div>
+
+                                <!-- Officer Selection -->
+                                <div class="col-md-6">
+                                    <label class="form-label">Officer Name *</label>
+                                    <div class="officer-dropdown-container">
+                                        <input type="text" id="userName" class="form-control" 
+                                               placeholder="Select department first or type to search" 
+                                               required autocomplete="off">
+                                        <div id="officerDropdown" class="officer-dropdown"></div>
+                                    </div>
+                                    <div class="form-text">
+                                        <small>Select from dropdown or type to search officers</small>
+                                    </div>
+                                </div>
+
+                                <!-- Email (Read-only with official email) -->
+                                <div class="col-md-6">
+                                    <label class="form-label">Official Email *</label>
+                                    <input type="email" class="form-control email-field" id="userEmail" required 
+                                           placeholder="Official email will auto-fill" readonly>
+                                    <div class="form-text">
+                                        <small>Official email from ORPP records</small>
+                                    </div>
+                                </div>
+
+                                <!-- Role -->
                                 <div class="col-md-6">
                                     <label class="form-label">Role *</label>
                                     <select class="form-select" id="userRole" required>
@@ -292,7 +351,7 @@
                                 <!-- Region Selection for Field Services Coordination -->
                                 <div class="col-md-6 region-group" id="regionGroup">
                                     <label class="form-label">Region *</label>
-                                    <select class="form-select" id="userRegion">
+                                    <select class="form-select" id="userRegion" onchange="updateOfficerDropdown();">
                                         <option value="">Select Region</option>
                                         <option value="HQ">HQ</option>
                                         <option value="Mombasa">Mombasa</option>
@@ -300,7 +359,7 @@
                                         <option value="Isiolo">Isiolo</option>
                                         <option value="Nakuru">Nakuru</option>
                                         <option value="Uasin Gishu">Uasin Gishu</option>
-                                        <option value="Nyandarua">Nyandarua</option>
+                                        <option value="Nyahururu">Nyahururu</option>
                                         <option value="Garissa">Garissa</option>
                                         <option value="Kilifi">Kilifi</option>
                                         <option value="Nyeri">Nyeri</option>
@@ -431,6 +490,224 @@
         let isRealTimeEnabled = true;
         let lastUserUpdate = null;
 
+        // === COMPLETE OFFICER DATABASE WITH OFFICIAL EMAILS ===
+        const departmentOfficers = {
+            // Accounting Services
+            'Accounting Services': [
+                { name: 'Douglas Wanzala Osores', email: 'dwanzala@orpp.or.ke' },
+                { name: 'Gladys Onaya Morara', email: 'gmorara@orpp.or.ke' },
+                { name: 'James Amos Ekasiba', email: 'jekasiba@orpp.or.ke' },
+                { name: 'Josephat Muli Kombo', email: 'jkombo@orpp.or.ke' },
+                { name: 'Mona Akinyi Orowe', email: 'morowe@orpp.or.ke' },
+                { name: 'Nicholas Kiunga Kaburu', email: 'nkaburu@orpp.or.ke' },
+                { name: 'Stellamaris Mutindi Kioko', email: 'skioko@orpp.or.ke' }
+            ],
+            
+            // Administration
+            'Administration': [
+                { name: 'Lailac Awuor Ayoma', email: 'alailac@orpp.or.ke' },
+                { name: 'Christopher Kipkoech', email: 'ckipkoech@orpp.or.ke' },
+                { name: 'Daniel Mnangat', email: 'dmnangat@orpp.or.ke' },
+                { name: 'David Sejero', email: 'dsejero@orpp.or.ke' },
+                { name: 'Erickson Mutisya John', email: 'emutisya@orpp.or.ke' },
+                { name: 'Gabriel Ojiambo Ouma', email: 'gouma@orpp.or.ke' },
+                { name: 'Hilda Chari Birya', email: 'hchari@orpp.or.ke' },
+                { name: 'Harrison Kalama Karisa', email: 'hkarisa@orpp.or.ke' },
+                { name: 'Isack Osman Hussein', email: 'ihussein@orpp.or.ke' },
+                { name: 'Jane Njeri Kamau', email: 'jkamau@orpp.or.ke' },
+                { name: 'Josephine Wanjiru Mbugua', email: 'jmbugua@orpp.or.ke' },
+                { name: 'Lillian Njeri Nduati', email: 'lnduati@orpp.or.ke' },
+                { name: 'Maryline Wanjiru Kimani', email: 'mkimani@orpp.or.ke' },
+                { name: 'Mathew Kiprotich', email: 'mkiprotich@orpp.or.ke' },
+                { name: 'Mary Wambui Ngaii', email: 'mngaii@orpp.or.ke' },
+                { name: 'Phares Njiiri Mukuria', email: 'pmukuria@orpp.or.ke' },
+                { name: 'Ruth Barongo Kerito', email: 'rkerito@orpp.or.ke' },
+                { name: 'Stephen Mogaka Ondieki', email: 'sondieki@orpp.or.ke' },
+                { name: 'Winnie Mutheu Kaloki', email: 'wkaloki@orpp.or.ke' }
+            ],
+            
+            // Assistant Registrar of Political Parties
+            'Assistant Registrar of Political Parties': [
+                { name: 'Ali Abdullahi Surraw', email: 'aabdullahi@orpp.or.ke' },
+                { name: 'Florene Tabu Birya', email: 'fbirya@orpp.or.ke' }
+            ],
+            
+            // Compliance
+            'Compliance': [
+                { name: 'Daniel Ngugi Kinuthia', email: 'dkinuthia@orpp.or.ke' },
+                { name: 'Frankline Oramat Lekakeny', email: 'foramat@orpp.or.ke' },
+                { name: 'Getrude Mbithe Muasya', email: 'gmuasya@orpp.or.ke' },
+                { name: 'Geraldine Ferraroh Mukele', email: 'gmukele@orpp.or.ke' },
+                { name: 'Hassan Anzofu Maloba', email: 'hmaloba@orpp.or.ke' },
+                { name: 'Joyce Margaret Onyango', email: 'jonyango@orpp.or.ke' },
+                { name: 'Loserian Tukei Lodupo', email: 'ltukei@orpp.or.ke' },
+                { name: 'Mercy Jepchumba Kiptoo', email: 'mkiptoo@orpp.or.ke' },
+                { name: 'Winn Karimi Mbaabu', email: 'wmbaabu@orpp.or.ke' }
+            ],
+            
+            // Corporate Communications
+            'Corporate Communications': [
+                { name: 'Brenda Nduta Kamau', email: 'bkamau@orpp.or.ke' },
+                { name: 'David Wanyoike Mugo', email: 'dmugo@orpp.or.ke' },
+                { name: 'Damaris Wambui Mwaniki', email: 'dmwaniki@orpp.or.ke' },
+                { name: 'Elizabeth Mutile Nguma', email: 'emutile@orpp.or.ke' },
+                { name: 'Karen Nyambura Kimani', email: 'kkimani@orpp.or.ke' },
+                { name: 'John Mutethia Mberia', email: 'mmberia@orpp.or.ke' },
+                { name: 'Richard Odhiambo Omondi', email: 'romondi@orpp.or.ke' }
+            ],
+            
+            // Field Services Coordination - HQ
+            'Field Services Coordination': [
+                { name: 'Joshua Ngala Ouma', email: 'jngala@orpp.or.ke' },
+                { name: 'Lucy Kemunto Nyagwoka', email: 'lnyagwoka@orpp.or.ke' }
+            ],
+            
+            // Finance & Political Parties Fund
+            'Finance & Political Parties Fund': [
+                { name: 'Joshua Masila Kimulu', email: 'jkimulu@orpp.or.ke' },
+                { name: 'Kelvin Kibor Yatich', email: 'kyatich@orpp.or.ke' },
+                { name: 'Mathew Lemain Sinteria', email: 'msinteria@orpp.or.ke' }
+            ],
+            
+            // Human Resource Management
+            'Human Resource Management': [
+                { name: 'Abdiaziz Issack Mohamed', email: 'amohamed@orpp.or.ke' },
+                { name: 'Damaris Josy Mwendwa', email: 'dmwendwa@orpp.or.ke' },
+                { name: 'Elizabeth Wakesho Katuu', email: 'ewakesho@orpp.or.ke' },
+                { name: 'Joyce Wambui Njoroge', email: 'jnjoroge@orpp.or.ke' },
+                { name: 'Mary Mali Kavindu', email: 'mkavindu@orpp.or.ke' },
+                { name: 'Miriam Wambui Mwaniki', email: 'mmwaniki@orpp.or.ke' }
+            ],
+            
+            // ICT
+            'ICT': [
+                { name: 'Bryan Alphayo Odhiambo', email: 'balphayo@orpp.or.ke' },
+                { name: 'Josephat Palanga Nyongesa', email: 'jnyongesa@orpp.or.ke' },
+                { name: 'Lenard Kibet Rotich', email: 'lrotich@orpp.or.ke' },
+                { name: 'Robert Gakuo Waithaka', email: 'rwaithaka@orpp.or.ke' }
+            ],
+            
+            // Internal Audit & Assurance
+            'Internal Audit & Assurance': [
+                { name: 'Naum Chemesunde Kosgey', email: 'nkosgey@orpp.or.ke' }
+            ],
+            
+            // Legal & Advisory Services
+            'Legal & Advisory Services': [
+                { name: 'Chrispinus Wakoko Wafula', email: 'wwakoko@orpp.or.ke' },
+                { name: 'Elizabeth Wangai Ndwiga', email: 'endwiga@orpp.or.ke' }
+            ],
+            
+            // Partnerships & Resource Mobilization
+            'Partnerships & Resource Mobilization': [
+                { name: 'Beatrice Muthoni Nderi', email: 'bnderi@orpp.or.ke' },
+                { name: 'Kenneth Kariuki Kaniah', email: 'kkaniah@orpp.or.ke' }
+            ],
+            
+            // Planning & Research
+            'Planning & Research': [
+                { name: 'Abdirahman Abdullahi Hussein', email: 'ahussein@orpp.or.ke' },
+                { name: 'Beatrice Adera Amollo', email: 'bamollo@orpp.or.ke' },
+                { name: 'Joseph Kanja Kariuki', email: 'jkanja@orpp.or.ke' }
+            ],
+            
+            // Political Parties Capacity Building
+            'Political Parties Capacity Building': [
+                { name: 'Anastacia Njeri Kaberere', email: 'akaberere@orpp.or.ke' },
+                { name: 'Doreen Wanjiku Maina', email: 'dmaina@orpp.or.ke' }
+            ],
+            
+            // Records Management
+            'Records Management': [
+                { name: 'Duncan Odhiambo Njoga', email: 'duncan.njoga@orpp.or.ke' },
+                { name: 'Julia Lando Ngoche', email: 'jngoche@orpp.or.ke' },
+                { name: 'Justus Kaburu Osoro', email: 'josoro@orpp.or.ke' },
+                { name: 'Joan Jepchirchir Sirma', email: 'jsirma@orpp.or.ke' },
+                { name: 'Mathew Kiprop Siror', email: 'msiror@orpp.or.ke' },
+                { name: 'Naomi Muhando', email: 'nmuhando@orpp.or.ke' },
+                { name: 'Patriciah Muthoni Mugo', email: 'pmugo@orpp.or.ke' },
+                { name: 'Sabdiyo Molu Ibrae', email: 'sibrae@orpp.or.ke' },
+                { name: 'Saqib Shuku Kazungu', email: 'skazungu@orpp.or.ke' },
+                { name: 'Victoria Mutheu Michael', email: 'vmichael@orpp.or.ke' },
+                { name: 'Winnfred Chiku Mbotela', email: 'wmbotela@orpp.or.ke' },
+                { name: 'Winnie Buyaki Ocharo', email: 'wocharo@orpp.or.ke' }
+            ],
+            
+            // Registration
+            'Registration': [
+                { name: 'Amanda Wangari Maseno', email: 'amaseno@orpp.or.ke' },
+                { name: 'George Odongo Kimah', email: 'gkimah@orpp.or.ke' },
+                { name: 'Mary Wanza Maingi', email: 'mmaingi@orpp.or.ke' },
+                { name: 'Locha Erukudi', email: 'lerukudi@orpp.or.ke' }
+            ],
+            
+            // Registrar of Political Parties
+            'Registrar of Political Parties': [
+                { name: 'John Cox Lorionokou', email: 'jlorionokou@orpp.or.ke' }
+            ],
+            
+            // Supply Chain Management
+            'Supply Chain Management': [
+                { name: 'Boniface Makumi Mwololo', email: 'bmwololo@orpp.or.ke' },
+                { name: 'Christine Makena Kithinji', email: 'cmakena@orpp.or.ke' },
+                { name: 'Esther Nyathira Kiarie', email: 'ekiarie@orpp.or.ke' },
+                { name: 'Netty Amondi Ombuoro', email: 'nombuoro@orpp.or.ke' },
+                { name: 'Eunice Wahu Njoroge', email: 'wahunjoroge@orpp.or.ke' }
+            ]
+        };
+
+        // Regional Field Services Officers
+        const regionalOfficers = {
+            'Mombasa': [
+                { name: 'Chinyavu Tom Kadenge', email: 'ckadenge@orpp.or.ke' },
+                { name: 'Joseph Kitsango Raya', email: 'jraya@orpp.or.ke' },
+                { name: 'Susane Shighadi Mwaingo', email: 'smwaingo@orpp.or.ke' }
+            ],
+            'Machakos': [
+                { name: 'Janet Hope Nandwa', email: 'jnandwa@orpp.or.ke' },
+                { name: 'Lucia Nduki Kilonzo', email: 'lkilonzo@orpp.or.ke' }
+            ],
+            'Isiolo': [
+                { name: 'Gullied Isaack Mohamed', email: 'gmohamed@orpp.or.ke' },
+                { name: 'Hassan Abdisalan Mohammed', email: 'hmohammed@orpp.or.ke' }
+            ],
+            'Nakuru': [
+                { name: 'David Longorok Emase', email: 'demase@orpp.or.ke' },
+                { name: 'John Mwaura Wairimu', email: 'jwairimu@orpp.or.ke' }
+            ],
+            'Uasin Gishu': [
+                { name: 'Adams Kibiwot Kipkoskei', email: 'akipkoskei@orpp.or.ke' }
+            ],
+            'Nyahururu': [
+                { name: 'Charles Kiambi Njagi', email: 'cnjangi@orpp.or.ke' },
+                { name: 'James Munge Michuki', email: 'jmichuki@orpp.or.ke' }
+            ],
+            'Garissa': [
+                { name: 'Ifrah Isaak Ibrahim', email: 'iisaak@orpp.or.ke' },
+                { name: 'Ismail Muktar Khalif', email: 'ikhalif@orpp.or.ke' }
+            ],
+            'Kilifi': [
+                { name: 'Laura Nimwaka Mbaji', email: 'lmbaji@orpp.or.ke' },
+                { name: 'Marjorie Damaris Okeyo', email: 'mokeyo@orpp.or.ke' }
+            ],
+            'Nyeri': [
+                { name: 'Judy Gathoni Ngaruiya', email: 'jngaruiya@orpp.or.ke' },
+                { name: 'Daniel Mwangi Njambi', email: 'dnjambi@orpp.or.ke' }
+            ],
+            'Kisumu': [
+                { name: 'Christine Awuor Bwana', email: 'cbwana@orpp.or.ke' },
+                { name: 'Ezekiel Odongo Obonyo', email: 'eobonyo@orpp.or.ke' }
+            ],
+            'Trans-Nzoia': [
+                { name: 'Evans Kipila Oloretu', email: 'eoloretu@orpp.or.ke' },
+                { name: 'Serah C. Wachira', email: 'swachira@orpp.or.ke' }
+            ],
+            'Bungoma': [
+                { name: 'Willy Kipkorir Sigei', email: 'wsigei@orpp.or.ke' },
+                { name: 'Adannoor Ibrahim Abdullahi', email: 'aibrahim@orpp.or.ke' }
+            ]
+        };
+
         // NEW: Improved date parsing utility function
         function parseFirestoreDate(dateValue) {
             if (!dateValue) return null;
@@ -506,10 +783,140 @@
             }
         }
 
+        // NEW FUNCTION: Update officer dropdown based on department/region selection
+        function updateOfficerDropdown() {
+            const department = document.getElementById('userDepartment').value;
+            const region = document.getElementById('userRegion').value;
+            const dropdown = document.getElementById('officerDropdown');
+            const nameInput = document.getElementById('userName');
+            const emailInput = document.getElementById('userEmail');
+            
+            let officers = [];
+            
+            if (department === 'Field Services Coordination' && region && region !== 'HQ') {
+                // For Field Services in regions, use region-based officers
+                officers = regionalOfficers[region] || [];
+            } else if (department && departmentOfficers[department]) {
+                // For HQ departments, use department-based officers
+                officers = departmentOfficers[department];
+            }
+            
+            // Clear previous dropdown
+            dropdown.innerHTML = '';
+            
+            if (officers.length === 0) {
+                dropdown.style.display = 'none';
+                nameInput.placeholder = 'Type officer name manually';
+                emailInput.readOnly = false;
+                emailInput.classList.remove('email-field');
+                emailInput.value = '';
+                emailInput.placeholder = 'Enter email manually';
+                return;
+            }
+            
+            // Add officers to dropdown
+            officers.forEach(officer => {
+                const option = document.createElement('div');
+                option.className = 'officer-option';
+                option.textContent = officer.name;
+                option.setAttribute('data-email', officer.email);
+                option.addEventListener('click', () => {
+                    nameInput.value = officer.name;
+                    emailInput.value = officer.email;
+                    emailInput.readOnly = true;
+                    emailInput.classList.add('email-field');
+                    dropdown.style.display = 'none';
+                });
+                dropdown.appendChild(option);
+            });
+            
+            nameInput.placeholder = 'Select from dropdown or type to search';
+        }
+
+        // NEW FUNCTION: Setup officer dropdown event listeners
+        function setupOfficerDropdown() {
+            const nameInput = document.getElementById('userName');
+            const emailInput = document.getElementById('userEmail');
+            const dropdown = document.getElementById('officerDropdown');
+
+            // Show dropdown when input is focused
+            nameInput.addEventListener('focus', () => {
+                updateOfficerDropdown();
+                dropdown.style.display = 'block';
+            });
+
+            // Filter dropdown when typing
+            nameInput.addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase();
+                const options = dropdown.querySelectorAll('.officer-option');
+                let hasVisibleOptions = false;
+                
+                options.forEach(option => {
+                    if (option.textContent.toLowerCase().includes(searchTerm)) {
+                        option.style.display = 'block';
+                        hasVisibleOptions = true;
+                    } else {
+                        option.style.display = 'none';
+                    }
+                });
+                
+                dropdown.style.display = hasVisibleOptions ? 'block' : 'none';
+                
+                // If user types manually, make email field editable
+                if (this.value && !dropdown.querySelector('.officer-option.active')) {
+                    emailInput.readOnly = false;
+                    emailInput.classList.remove('email-field');
+                    emailInput.placeholder = 'Enter email manually';
+                    emailInput.value = '';
+                }
+            });
+
+            // Hide dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!nameInput.contains(e.target) && !dropdown.contains(e.target)) {
+                    dropdown.style.display = 'none';
+                }
+            });
+
+            // Keyboard navigation for dropdown
+            nameInput.addEventListener('keydown', function(e) {
+                const options = dropdown.querySelectorAll('.officer-option:not([style*="display: none"])');
+                const activeOption = dropdown.querySelector('.officer-option.active');
+                
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (options.length > 0) {
+                        let nextIndex = 0;
+                        if (activeOption) {
+                            const currentIndex = Array.from(options).indexOf(activeOption);
+                            nextIndex = (currentIndex + 1) % options.length;
+                            activeOption.classList.remove('active');
+                        }
+                        options[nextIndex].classList.add('active');
+                    }
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (options.length > 0) {
+                        let prevIndex = options.length - 1;
+                        if (activeOption) {
+                            const currentIndex = Array.from(options).indexOf(activeOption);
+                            prevIndex = (currentIndex - 1 + options.length) % options.length;
+                            activeOption.classList.remove('active');
+                        }
+                        options[prevIndex].classList.add('active');
+                    }
+                } else if (e.key === 'Enter' && activeOption) {
+                    e.preventDefault();
+                    activeOption.click();
+                }
+            });
+        }
+
         // Initialize when page loads
         document.addEventListener('DOMContentLoaded', function() {
             initializeAuth();
             setupEventListeners();
+            setupOfficerDropdown();
             updateDebugInfo('Page loaded');
             
             // Load any cached data immediately for faster display
@@ -569,6 +976,9 @@
             
             // Department change listener for region field
             document.getElementById('userDepartment').addEventListener('change', toggleRegionField);
+            
+            // Region change listener for officer dropdown
+            document.getElementById('userRegion').addEventListener('change', updateOfficerDropdown);
             
             // Listen for page visibility changes to refresh data when tab becomes active
             document.addEventListener('visibilitychange', function() {
@@ -953,6 +1363,9 @@
                 regionField.required = false;
                 regionField.value = '';
             }
+            
+            // Update officer dropdown when department changes
+            updateOfficerDropdown();
         }
 
         // Health check function
@@ -1270,6 +1683,10 @@
                     }
                     event.target.reset();
                     toggleRegionField(); // Reset region field visibility
+                    // Reset email field to editable state
+                    document.getElementById('userEmail').readOnly = false;
+                    document.getElementById('userEmail').classList.remove('email-field');
+                    document.getElementById('userEmail').placeholder = 'Enter email manually';
                     // Real-time updates will automatically refresh the list
                 } else {
                     throw new Error(data.error || 'Failed to create user');

@@ -422,6 +422,12 @@
       content: " *";
       color: #dc3545;
     }
+
+    /* Forgot Password Link */
+    .forgot-password-link {
+      text-align: center;
+      margin-top: 15px;
+    }
   </style>
 </head>
 <body>
@@ -472,7 +478,35 @@
               <div class="invalid-feedback">Enter password.</div>
             </div>
             <button type="submit" class="btn btn-primary">Login</button>
+            <div class="forgot-password-link">
+              <a href="#" id="forgotPasswordLink">Forgot Password?</a>
+            </div>
           </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- FORGOT PASSWORD MODAL -->
+    <div class="modal fade" id="forgotPasswordModal" tabindex="-1">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Reset Password</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <p>Enter your email address and we'll send you a link to reset your password.</p>
+            <form id="forgotPasswordForm">
+              <div class="mb-3">
+                <label for="resetEmail" class="form-label">Email Address</label>
+                <input type="email" class="form-control" id="resetEmail" required>
+              </div>
+            </form>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary" id="sendResetLink">Send Reset Link</button>
+          </div>
         </div>
       </div>
     </div>
@@ -676,7 +710,7 @@
             <a href="https://www.instagram.com/orpp_kenya?igsh=N2Y0NWttamIxbmM4" target="_blank" title="Instagram">
               <i class="bi bi-instagram"></i>
             </a>
-            <a href="https://www.tiktok.com/@orppkenya_official?_r=1&_t=ZM-91Te5SZ58PM" target="_blank" title="TikTok">
+            <a href="https://www.tiktok.com/@orppkenya_official?_r=1&_d=ZM-91Te5SZ58PM" target="_blank" title="TikTok">
               <i class="bi bi-tiktok"></i>
             </a>
           </div>
@@ -874,7 +908,7 @@
               <div class="row g-3">
                 <div class="col-md-6">
                   <label class="form-label required-field">Transfer To Department</label>
-                  <select class="form-select" id="transferDepartment">
+                  <select class="form-select" id="transferDepartment" onchange="updateTransferOfficersDropdown()">
                     <option value="">Select Department</option>
                     <option>ICT</option>
                     <option>Registration</option>
@@ -896,13 +930,14 @@
                 </div>
                 <div class="col-md-6">
                   <label class="form-label required-field">Transfer To Officer</label>
-                  <input type="text" class="form-control" id="transferOfficer" 
-                         placeholder="Enter officer name" maxlength="50">
+                  <select class="form-select" id="transferOfficer" required>
+                    <option value="">Select Department First</option>
+                  </select>
                 </div>
                 <div class="col-12">
                   <label class="form-label required-field">Transfer Instructions</label>
                   <textarea class="form-control" id="transferInstructions" rows="2" 
-                            placeholder="Provide specific instructions for the next officer..." maxlength="500"></textarea>
+                            placeholder="Provide specific instructions for the next officer..." maxlength="500" required></textarea>
                 </div>
               </div>
             </div>
@@ -913,7 +948,7 @@
                 <div class="col-12">
                   <label class="form-label required-field">Escalation Reason</label>
                   <textarea class="form-control" id="escalationReason" rows="2" 
-                            placeholder="Explain why this case needs supervisor attention..." maxlength="500"></textarea>
+                            placeholder="Explain why this case needs supervisor attention..." maxlength="500" required></textarea>
                 </div>
                 <div class="col-12">
                   <label class="form-label">Urgency Level</label>
@@ -1051,7 +1086,89 @@
     let isTimerPaused = false;
     let currentVisitType = 'Individual';
 
-    // NEW FUNCTION: Update login stats
+    // Department Officers Mapping - Same as in index.html
+    const departmentOfficers = {
+      // HQ Departments
+      'ICT': ['Bryan Alphayo Odhiambo', 'Josephat Palanga Nyongesa', 'Lenard Kibet Rotich', 'Robert Gakuo Waithaka'],
+      'Accounting Services': ['Douglas Wanzala Osores', 'Gladys Onaya Morara', 'James Amos Ekasiba', 'Josephat Muli Kombo', 'Mona Akinyi Orowe', 'Nicholas Kiunga Kaburu', 'Stellamaris Mutindi Kioko'],
+      'Administration': ['Lailac Awuor Ayoma', 'Christopher Kipkoech', 'Daniel Mnangat', 'David Sejero', 'Erickson Mutisya John', 'Gabriel Ojiambo Ouma', 'Hilda Chari Birya', 'Harrison Kalama Karisa', 'Isack Osman Hussein', 'Jane Njeri Kamau', 'Josephine Wanjiru Mbugua', 'Lillian Njeri Nduati', 'Maryline Wanjiru Kimani', 'Mathew Kiprotich', 'Mary Wambui Ngaii', 'Phares Njiiri Mukuria', 'Ruth Barongo Kerito', 'Stephen Mogaka Ondieki', 'Winnie Mutheu Kaloki'],
+      'Compliance': ['Daniel Ngugi Kinuthia', 'Frankline Oramat Lekakeny', 'Getrude Mbithe Muasya', 'Geraldine Ferraroh Mukele', 'Hassan Anzofu Maloba', 'Joyce Margaret Onyango', 'Loserian Tukei Lodupo', 'Mercy Jepchumba Kiptoo', 'Winn Karimi Mbaabu'],
+      'Corporate Communications': ['Brenda Nduta Kamau', 'David Wanyoike Mugo', 'Damaris Wambui Mwaniki', 'Elizabeth Mutile Nguma', 'Karen Nyambura Kimani', 'John Mutethia Mberia', 'Richard Odhiambo Omondi'],
+      'Field Services Coordination': ['Joshua Ngala Ouma', 'Lucy Kemunto Nyagwoka'],
+      'Finance & Political Parties Fund': ['Joshua Masila Kimulu', 'Kelvin Kibor Yatich', 'Mathew Lemain Sinteria'],
+      'Human Resource Management': ['Abdiaziz Issack Mohamed', 'Damaris Josy Mwendwa', 'Elizabeth Wakesho Katuu', 'Joyce Wambui Njoroge', 'Mary Mali Kavindu', 'Miriam Wambui Mwaniki'],
+      'Internal Audit & Assurance': ['Naum Chemesunde Kosgey'],
+      'Legal & Advisory Services': ['Chrispinus Wakoko Wafula', 'Elizabeth Wangai Ndwiga'],
+      'Partnerships & Resource Mobilization': ['Beatrice Muthoni Nderi', 'Kenneth Kariuki Kaniah'],
+      'Planning & Research': ['Abdirahman Abdullahi Hussein', 'Beatrice Adera Amollo', 'Joseph Kanja Kariuki'],
+      'Political Parties Capacity Building': ['Anastacia Njeri Kaberere', 'Doreen Wanjiku Maina'],
+      'Records Management': ['Duncan Odhiambo Njoga', 'Julia Lando Ngoche', 'Justus Kaburu Osoro', 'Joan Jepchirchir Sirma', 'Mathew Kiprop Siror', 'Naomi Muhando', 'Patriciah Muthoni Mugo', 'Sabdiyo Molu Ibrae', 'Saqib Shuku Kazungu', 'Victoria Mutheu Michael', 'Winnfred Chiku Mbotela', 'Winnie Buyaki Ocharo'],
+      'Registration': ['Amanda Wangari Maseno', 'George Odongo Kimah', 'Mary Wanza Maingi', 'Locha Erukudi'],
+      'Supply Chain Management': ['Boniface Makumi Mwololo', 'Christine Makena Kithinji', 'Esther Nyathira Kiarie', 'Netty Amondi Ombuoro', 'Eunice Wahu Njoroge'],
+      'Assistant Registrar of Political Parties': ['Ali Abdullahi Surraw', 'Agatha Wanjiku Wahome', 'Florene Tabu Birya'],
+      'Registrar of Political Parties': ['John Cox Lorionokou'],
+      // Regional Offices - Field Services Coordination
+      'Mombasa': ['Chinyavu Tom Kadenge', 'Joseph Kitsango Raya', 'Susane Shighadi Mwaingo'],
+      'Machakos': ['Janet Hope Nandwa', 'Lucia Nduki Kilonzo'],
+      'Isiolo': ['Gullied Isaack Mohamed', 'Hassan Abdisalan Mohammed'],
+      'Nakuru': ['David Longorok Emase', 'John Mwaura Wairimu'],
+      'Uasin Gishu': ['Adams Kibiwot Kipkoskei'],
+      'Nyahururu': ['Charles Kiambi Njagi', 'James Munge Michuki'],
+      'Garissa': ['Ifrah Isaak Ibrahim', 'Ismail Muktar Khalif'],
+      'Kilifi': ['Laura Nimwaka Mbaji', 'Marjorie Damaris Okeyo'],
+      'Nyeri': ['Judy Gathoni Ngaruiya', 'Daniel Mwangi Njambi'],
+      'Kisumu': ['Ezekiel Odongo Obonyo', 'Christine Awuor Bwana'],
+      'Trans-Nzoia': ['Serah C. Wachira', 'Evans Kipila Oloretu'],
+      'Bungoma': ['Willy Kipkorir Sigei', 'Adannoor Ibrahim Abdullahi']
+    };
+
+    // NEW FUNCTION: Update transfer officers dropdown based on selected department
+    function updateTransferOfficersDropdown() {
+      const department = document.getElementById('transferDepartment').value;
+      const officerDropdown = document.getElementById('transferOfficer');
+      
+      // Clear existing options
+      officerDropdown.innerHTML = '<option value="">Select Officer</option>';
+      
+      if (department && departmentOfficers[department]) {
+        // Add officers for the selected department
+        departmentOfficers[department].forEach(officer => {
+          const option = document.createElement('option');
+          option.value = officer;
+          option.textContent = officer;
+          officerDropdown.appendChild(option);
+        });
+      } else {
+        officerDropdown.innerHTML = '<option value="">No officers found for this department</option>';
+      }
+    }
+
+    // NEW FUNCTION: Send password reset email
+    async function sendPasswordResetEmail() {
+      const email = document.getElementById('resetEmail').value;
+      
+      if (!email) {
+        alert('Please enter your email address.');
+        return;
+      }
+      
+      try {
+        await auth.sendPasswordResetEmail(email);
+        alert('Password reset email sent! Please check your inbox.');
+        
+        // Close the modal
+        const forgotPasswordModal = bootstrap.Modal.getInstance(document.getElementById('forgotPasswordModal'));
+        forgotPasswordModal.hide();
+        
+        // Clear the form
+        document.getElementById('resetEmail').value = '';
+      } catch (error) {
+        console.error('Error sending password reset email:', error);
+        alert('Error sending password reset email: ' + error.message);
+      }
+    }
+
+    // NEW: Update login stats
     async function updateUserLoginStats(user) {
         try {
             const response = await fetch('https://us-central1-orpp-customer-service.cloudfunctions.net/updateUserLogin', {
@@ -1115,6 +1232,15 @@
 
       // Password toggle functionality
       setupPasswordToggles();
+
+      // Forgot password functionality
+      document.getElementById('forgotPasswordLink').addEventListener('click', function(e) {
+        e.preventDefault();
+        const forgotPasswordModal = new bootstrap.Modal(document.getElementById('forgotPasswordModal'));
+        forgotPasswordModal.show();
+      });
+
+      document.getElementById('sendResetLink').addEventListener('click', sendPasswordResetEmail);
 
       // Event listeners for filters
       document.getElementById('assignmentStatusFilter').addEventListener('change', loadOfficerAssignments);
@@ -1612,7 +1738,7 @@
       }
     }
 
-    // Display assignments in the UI - UPDATED with service time display
+    // Display assignments in the UI - FIXED for transferred cases
     function displayAssignments(assignments) {
       const container = document.getElementById('assignmentsContainer');
       if (!container) return;
@@ -1643,6 +1769,11 @@
           const seconds = totalSeconds % 60;
           serviceTimeDisplay = `<span class="service-time-badge">${minutes}m ${seconds}s</span>`;
         }
+        
+        // FIX: Show "Start Serving" for transferred cases that are not yet served
+        const canStartServing = assignment.status === 'Pending' || 
+                               assignment.status === 'In Progress' || 
+                               assignment.status === 'Transferred';
         
         html += `
           <div class="assignment-card ${isRegionalAssignment ? 'regional-assignment' : ''}">
@@ -1680,10 +1811,10 @@
                     <i class="bi bi-eye"></i> View Details
                   </button>
                   
-                  ${assignment.status === 'Pending' || assignment.status === 'In Progress' ? `
-                  <button class="btn btn-sm btn-success mark-served-btn" 
-                          onclick="quickMarkServed('${assignment.id}')">
-                    <i class="bi bi-check-circle"></i> Quick Serve
+                  ${canStartServing ? `
+                  <button class="btn btn-sm btn-success start-serving-btn" 
+                          onclick="viewCustomerDetails('${assignment.id}')">
+                    <i class="bi bi-play-circle"></i> Start Serving
                   </button>
                   ` : ''}
                 </div>
@@ -1941,10 +2072,12 @@
           }
         }
         
-        // NEW: Show timer section for pending/in progress customers
+        // NEW: Show timer section for pending/in progress/transferred customers
         const timerSection = document.getElementById('serviceTimerSection');
         if (timerSection) {
-          if (customerData.status === 'Pending' || customerData.status === 'In Progress') {
+          if (customerData.status === 'Pending' || 
+              customerData.status === 'In Progress' || 
+              customerData.status === 'Transferred') {
             timerSection.classList.remove('d-none');
           } else {
             timerSection.classList.add('d-none');
@@ -2437,51 +2570,6 @@
       } catch (error) {
         console.error('Error saving service action:', error);
         alert('Error saving service action: ' + error.message);
-      }
-    }
-
-    // Quick mark as served function
-    async function quickMarkServed(customerId) {
-      if (!confirm('Mark this customer as served?')) return;
-      
-      try {
-        const officerEmail = sessionStorage.getItem('officerEmail');
-        const officerName = sessionStorage.getItem('officerName');
-        const timestamp = new Date().toISOString();
-        
-        const serviceAction = {
-          officer: officerName,
-          officerEmail: officerEmail,
-          action: 'served',
-          remarks: 'Customer served successfully',
-          timestamp: timestamp,
-          timeSpentSeconds: 0, // Default time for quick serve
-          timeSpentDisplay: '0m 0s'
-        };
-        
-        await db.collection('customerEntries').doc(customerId).update({
-          status: 'Served',
-          timeOut: new Date().toTimeString().slice(0, 5),
-          serviceHistory: firebase.firestore.FieldValue.arrayUnion(serviceAction),
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-        
-        // Sync to MySQL
-        if (window.mysqlSync) {
-          window.mysqlSync.syncUpdatedCustomerEntry(customerId, {
-            status: 'Served',
-            timeOut: new Date().toTimeString().slice(0, 5)
-          });
-        }
-        
-        alert('Customer marked as served!');
-        loadOfficerAssignments();
-        updateOfficerStats();
-        loadRecentlyServed();
-        
-      } catch (error) {
-        console.error('Error marking as served:', error);
-        alert('Error marking customer as served: ' + error.message);
       }
     }
 
