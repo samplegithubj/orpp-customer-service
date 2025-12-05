@@ -138,27 +138,6 @@
       color: #666;
     }
     
-    /* MySQL Status Indicator */
-    .mysql-status {
-      position: fixed;
-      bottom: 10px;
-      right: 10px;
-      padding: 5px 10px;
-      border-radius: 4px;
-      font-size: 0.8rem;
-      z-index: 1000;
-    }
-    .mysql-status.connected {
-      background: #d4edda;
-      color: #155724;
-      border: 1px solid #c3e6cb;
-    }
-    .mysql-status.disconnected {
-      background: #f8d7da;
-      color: #721c24;
-      border: 1px solid #f5c6cb;
-    }
-
     /* Footer Styles */
     .footer {
       background: linear-gradient(135deg, #0d47a1 0%, #0a3a8a 100%);
@@ -431,11 +410,6 @@
   </style>
 </head>
 <body>
-  <!-- MySQL Status Indicator -->
-  <div id="mysqlStatus" class="mysql-status disconnected d-none">
-    ❌ MySQL Offline
-  </div>
-
   <div class="header">
     <img src="./assets/coat-of-arms.png" alt="Kenya Coat of Arms" class="logo-left" />
     <img src="./assets/orpp-logo.png" alt="ORPP Logo" class="logo-right" />
@@ -839,7 +813,7 @@
               <i class="bi bi-cloud-upload display-4 text-muted d-block mb-3"></i>
               <h6>Upload Attendance Sheet (PDF)</h6>
               <p class="text-muted">Drag & drop a PDF file here or click to browse</p>
-              <input type="file" id="attendanceSheetFile" accept=".pdf" class="d-none" required>
+              <input type="file" id="attendanceSheetFile" accept=".pdf" class="d-none">
               <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('attendanceSheetFile').click()">
                 <i class="bi bi-folder2-open"></i> Browse Files
               </button>
@@ -930,14 +904,14 @@
                 </div>
                 <div class="col-md-6">
                   <label class="form-label required-field">Transfer To Officer</label>
-                  <select class="form-select" id="transferOfficer" required>
+                  <select class="form-select" id="transferOfficer">
                     <option value="">Select Department First</option>
                   </select>
                 </div>
                 <div class="col-12">
                   <label class="form-label required-field">Transfer Instructions</label>
                   <textarea class="form-control" id="transferInstructions" rows="2" 
-                            placeholder="Provide specific instructions for the next officer..." maxlength="500" required></textarea>
+                            placeholder="Provide specific instructions for the next officer..." maxlength="500"></textarea>
                 </div>
               </div>
             </div>
@@ -948,7 +922,7 @@
                 <div class="col-12">
                   <label class="form-label required-field">Escalation Reason</label>
                   <textarea class="form-control" id="escalationReason" rows="2" 
-                            placeholder="Explain why this case needs supervisor attention..." maxlength="500" required></textarea>
+                            placeholder="Explain why this case needs supervisor attention..." maxlength="500"></textarea>
                 </div>
                 <div class="col-12">
                   <label class="form-label">Urgency Level</label>
@@ -975,87 +949,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-storage-compat.js"></script>
-  
-  <!-- MySQL Sync Script -->
-  <script>
-    // MySQL Sync Class for Officer Dashboard
-    const MYSQL_SYNC_API = 'https://your-backend-domain.com'; // CHANGE TO YOUR PRODUCTION SERVER URL
-
-    class MySQLSync {
-        constructor() {
-            this.enabled = false;
-            this.checkConnection();
-            this.startHealthMonitoring();
-        }
-
-        async checkConnection() {
-            try {
-                const response = await fetch(`${MYSQL_SYNC_API}/health`);
-                if (response.ok) {
-                    this.enabled = true;
-                    console.log('MySQL sync enabled');
-                    this.updateStatusIndicator(true);
-                }
-            } catch (error) {
-                console.log('MySQL sync disabled - server not available');
-                this.enabled = false;
-                this.updateStatusIndicator(false);
-            }
-        }
-
-        async syncUpdatedCustomerEntry(firebaseId, updateData) {
-            if (!this.enabled) {
-                console.log('MySQL sync disabled, skipping customer entry update sync');
-                return;
-            }
-
-            try {
-                const syncData = {
-                    ...updateData,
-                    updatedAt: new Date().toISOString()
-                };
-
-                const response = await fetch(`${MYSQL_SYNC_API}/sync/customer-entry/${firebaseId}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(syncData)
-                });
-
-                if (response.ok) {
-                    console.log('Customer entry update synced to MySQL successfully');
-                } else {
-                    console.warn('MySQL sync returned non-OK response for update:', response.status);
-                }
-            } catch (error) {
-                console.warn('MySQL sync failed for customer entry update:', error);
-            }
-        }
-
-        updateStatusIndicator(connected) {
-            const statusElement = document.getElementById('mysqlStatus');
-            if (statusElement) {
-                statusElement.classList.remove('d-none');
-                if (connected) {
-                    statusElement.textContent = '✅ MySQL Connected';
-                    statusElement.className = 'mysql-status connected';
-                } else {
-                    statusElement.textContent = '❌ MySQL Offline';
-                    statusElement.className = 'mysql-status disconnected';
-                }
-            }
-        }
-
-        startHealthMonitoring() {
-            // Check connection every 30 seconds
-            setInterval(() => {
-                this.checkConnection();
-            }, 30000);
-        }
-    }
-
-    // Initialize global MySQL sync instance
-    window.mysqlSync = new MySQLSync();
-  </script>
 
   <script>
     // Firebase Configuration
@@ -2416,14 +2309,20 @@
       }
     }
 
-    // Save service action (serve, transfer, escalate, etc.) - UPDATED with file upload validation and precise time
+    // Save service action (serve, transfer, escalate, etc.) - FIXED file upload validation
     async function saveServiceAction() {
       const form = document.getElementById('serviceActionForm');
       const actionType = document.getElementById('actionType').value;
       const officerRemarks = document.getElementById('officerRemarks').value;
       
-      if (!form || !form.checkValidity()) {
-        if (form) form.reportValidity();
+      // Basic validation
+      if (!actionType) {
+        alert('Please select an action type.');
+        return;
+      }
+      
+      if (!officerRemarks) {
+        alert('Please provide officer remarks.');
         return;
       }
       
@@ -2432,16 +2331,16 @@
         return;
       }
 
-      // NEW: Validate file upload for Team/Group visits
-      if (currentVisitType === 'Team/Group' && !window.selectedAttendanceFile) {
+      // FIXED: Only validate file upload for Team/Group visits when action is "served"
+      if (currentVisitType === 'Team/Group' && actionType === 'served' && !window.selectedAttendanceFile) {
         const fileRequiredAlert = document.getElementById('fileRequiredAlert');
         if (fileRequiredAlert) fileRequiredAlert.classList.remove('d-none');
-        alert('Please upload the attendance sheet for this Team/Group visit before saving.');
+        alert('Please upload the attendance sheet for this Team/Group visit before marking as served.');
         return;
       }
       
       try {
-        // NEW: Upload attendance sheet for group visits
+        // NEW: Upload attendance sheet for group visits (only when serving)
         let attendanceSheetUrl = '';
         if (currentVisitType === 'Team/Group' && window.selectedAttendanceFile) {
           try {
@@ -2548,11 +2447,6 @@
         
         // Apply updates
         await customerRef.update(updates);
-        
-        // Sync to MySQL if enabled
-        if (window.mysqlSync) {
-          window.mysqlSync.syncUpdatedCustomerEntry(currentCustomerId, updates);
-        }
         
         alert('Service action recorded successfully!' + (attendanceSheetUrl ? ' Attendance sheet uploaded.' : ''));
         
