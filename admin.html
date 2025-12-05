@@ -366,6 +366,69 @@
             </div>
           </div>
 
+          <!-- AI-Powered Report Generation Card -->
+<div class="card mt-4">
+  <div class="card-body">
+    <h5><i class="bi bi-robot"></i> AI-Powered Analysis Report</h5>
+    <p class="text-muted">Get intelligent insights from all your data including ratings, observations, and recommendations</p>
+    
+    <div class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label">Report Type</label>
+        <select class="form-select" id="aiReportType">
+          <option value="comprehensive">Comprehensive Analysis</option>
+          <option value="performance">Service Performance</option>
+          <option value="customer">Customer Experience</option>
+          <option value="operational">Operational Efficiency</option>
+          <option value="strategic">Strategic Recommendations</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Time Period</label>
+        <select class="form-select" id="aiTimePeriod">
+          <option value="last_week">Last 7 Days</option>
+          <option value="last_month">Last 30 Days</option>
+          <option value="last_quarter">Last 90 Days</option>
+          <option value="custom">Custom Range</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Audience</label>
+        <select class="form-select" id="aiAudience">
+          <option value="executive">Executive Leadership</option>
+          <option value="management">Department Management</option>
+          <option value="operational">Operational Staff</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Focus Areas</label>
+        <input type="text" class="form-control" id="aiFocusAreas" 
+               placeholder="e.g., wait times, staff training, system issues">
+      </div>
+      
+      <!-- Custom Date Range (hidden by default) -->
+      <div id="customDateRange" class="row g-3 d-none">
+        <div class="col-md-6">
+          <label class="form-label">Start Date</label>
+          <input type="date" class="form-control" id="aiStartDate">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">End Date</label>
+          <input type="date" class="form-control" id="aiEndDate">
+        </div>
+      </div>
+      
+      <div class="col-12">
+        <button id="generateAiReportBtn" class="btn btn-success w-100">
+          <i class="bi bi-robot"></i> Generate AI Analysis Report
+        </button>
+      </div>
+    </div>
+    
+    <div id="aiReportOutput" class="mt-3"></div>
+  </div>
+</div>
+
           <!-- Report -->
           <div class="card mt-4">
             <div class="card-body">
@@ -853,14 +916,29 @@
                   <option value="Very Challenging">Very Challenging</option>
                 </select>
               </div>
+              
+              <!-- AI Writing Button for Observations -->
               <div class="col-12">
-                <label class="form-label">Detailed Observations</label>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <label class="form-label">Detailed Observations</label>
+                  <button type="button" class="btn btn-sm btn-outline-primary" onclick="openAiWriter('observations')">
+                    <i class="bi bi-robot"></i> Write with AI
+                  </button>
+                </div>
                 <textarea class="form-control" id="obsDetails" rows="5" required placeholder="Please provide context for today's customer feedback. Note any specific incidents, recurring complaints, positive comments, operational challenges (e.g., system issues, long waits), or suggestions for improvement. This will help us understand the 'why' behind the ratings."></textarea>
               </div>
+              
+              <!-- AI Writing Button for Recommendations -->
               <div class="col-12">
-                <label class="form-label">Recommendations</label>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <label class="form-label">Recommendations</label>
+                  <button type="button" class="btn btn-sm btn-outline-primary" onclick="openAiWriter('recommendations')">
+                    <i class="bi bi-robot"></i> Write with AI
+                  </button>
+                </div>
                 <textarea class="form-control" id="obsRecommendations" rows="3" required placeholder="Provide specific recommendations for improvement based on today's observations and feedback. These will be used for future planning and service enhancement."></textarea>
               </div>
+              
               <div class="col-12">
                 <label class="form-label">Action Items / Follow-ups</label>
                 <textarea class="form-control" id="obsActionItems" rows="3" placeholder="List any issues that require follow-up with other departments (e.g., ICT, Finance, Regional Offices)."></textarea>
@@ -876,6 +954,89 @@
     </div>
   </div>
 
+  <!-- AI Writing Assistant Modal -->
+  <div class="modal fade" id="aiWritingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-robot"></i> AI Writing Assistant</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="ai-assistant">
+            <div class="ai-controls">
+              <div class="ai-control-group">
+                <label class="form-label">Writing Type</label>
+                <select class="form-select" id="aiWritingType">
+                  <option value="observations">Observations</option>
+                  <option value="recommendations">Recommendations</option>
+                  <option value="summary">Daily Summary</option>
+                  <option value="followup">Follow-up Actions</option>
+                </select>
+              </div>
+              <div class="ai-control-group">
+                <label class="form-label">Tone</label>
+                <select class="form-select" id="aiTone">
+                  <option value="professional">Professional</option>
+                  <option value="formal">Formal</option>
+                  <option value="direct">Direct</option>
+                  <option value="constructive">Constructive</option>
+                </select>
+              </div>
+            </div>
+            
+            <div class="mb-3">
+              <label class="form-label">Key Points to Include</label>
+              <textarea class="form-control" id="aiKeyPoints" rows="3" 
+                        placeholder="Enter key points, data, or specific issues you want the AI to focus on..."></textarea>
+              <div class="ai-prompt-examples">
+                <small>Examples:</small>
+                <ul>
+                  <li>"High customer volume today, system was slow, positive feedback on staff helpfulness"</li>
+                  <li>"Need improvement in wait times, customers complained about documentation requirements"</li>
+                  <li>"Highlight successful service cases and areas needing training"</li>
+                </ul>
+              </div>
+            </div>
+            
+            <div class="mb-3">
+              <label class="form-label">Additional Context (Optional)</label>
+              <textarea class="form-control" id="aiContext" rows="2" 
+                        placeholder="Any additional context or specific requirements..."></textarea>
+            </div>
+            
+            <button class="btn btn-primary" id="generateAiContent">
+              <i class="bi bi-magic"></i> Generate Content
+            </button>
+            
+            <div id="aiLoading" class="ai-loading d-none">
+              <div class="spinner-border spinner-border-sm me-2"></div>
+              <span>AI is generating your content...</span>
+            </div>
+            
+            <div id="aiError" class="ai-error d-none"></div>
+            
+            <div id="aiPreviewSection" class="d-none">
+              <label class="form-label">AI-Generated Content Preview</label>
+              <div class="ai-preview" id="aiPreview"></div>
+              <div class="ai-actions">
+                <button class="btn btn-success" id="applyAiContent">
+                  <i class="bi bi-check-lg"></i> Apply to Form
+                </button>
+                <button class="btn btn-outline-secondary" id="regenerateAiContent">
+                  <i class="bi bi-arrow-clockwise"></i> Regenerate
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
@@ -885,6 +1046,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
   <script src="https://unpkg.com/docx@7.8.2/build/index.js"></script>
+ 
 
   <!-- MySQL Sync Script -->
   <script>
@@ -1090,231 +1252,231 @@
     let qrRatingsUnsubscribe = null;
 
     // Enhanced Report Generation Functions
-document.getElementById('generateReportBtn').addEventListener('click', generateReport);
+    document.getElementById('generateReportBtn').addEventListener('click', generateReport);
 
-async function generateReport() {
-    const startDate = document.getElementById('startDate').value;
-    const endDate = document.getElementById('endDate').value;
-    const reportFormat = document.getElementById('reportFormat').value;
+    async function generateReport() {
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+        const reportFormat = document.getElementById('reportFormat').value;
 
-    if (!startDate || !endDate) {
-        alert('Please select both start and end dates.');
-        return;
-    }
-
-    if (new Date(startDate) > new Date(endDate)) {
-        alert('Start date cannot be after end date.');
-        return;
-    }
-
-    try {
-        const reportOutput = document.getElementById('reportOutput');
-        const generateBtn = document.getElementById('generateReportBtn');
-        
-        // Show loading state
-        reportOutput.innerHTML = '<div class="alert alert-info"><div class="spinner-border spinner-border-sm me-2"></div>Generating comprehensive report... This may take a moment.</div>';
-        generateBtn.disabled = true;
-        generateBtn.innerHTML = '<div class="spinner-border spinner-border-sm me-2"></div>Generating...';
-
-        // Get customer entries within date range
-        let query = db.collection('customerEntries')
-            .where('date', '>=', startDate)
-            .where('date', '<=', endDate);
-
-        const snapshot = await query.get();
-        const entries = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-
-        if (entries.length === 0) {
-            reportOutput.innerHTML = '<div class="alert alert-warning">No customer data found for the selected date range.</div>';
-            generateBtn.disabled = false;
-            generateBtn.innerHTML = 'Download Report';
+        if (!startDate || !endDate) {
+            alert('Please select both start and end dates.');
             return;
         }
 
-        // Get QR ratings for the same period
-        const qrSnapshot = await db.collection('customerRatings').get();
-        const qrRatings = qrSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
-            .filter(rating => {
-                let ratingDate;
-                if (rating.submittedAt && typeof rating.submittedAt.toDate === 'function') {
-                    ratingDate = rating.submittedAt.toDate().toISOString().split('T')[0];
-                } else if (rating.submittedAt) {
-                    ratingDate = new Date(rating.submittedAt).toISOString().split('T')[0];
-                } else {
-                    return false;
-                }
-                return ratingDate >= startDate && ratingDate <= endDate;
-            });
-
-        // Generate report based on format with progress updates
-        reportOutput.innerHTML = '<div class="alert alert-info"><div class="spinner-border spinner-border-sm me-2"></div>Processing data and generating report...</div>';
-
-        switch (reportFormat) {
-            case 'csv':
-                await generateEnhancedCSVReport(entries, qrRatings, startDate, endDate);
-                break;
-            case 'pdf':
-                await generateEnhancedPDFReport(entries, qrRatings, startDate, endDate);
-                break;
-            case 'docx':
-                await generateEnhancedDOCXReport(entries, qrRatings, startDate, endDate);
-                break;
-            default:
-                throw new Error('Unsupported report format: ' + reportFormat);
+        if (new Date(startDate) > new Date(endDate)) {
+            alert('Start date cannot be after end date.');
+            return;
         }
 
-        // Success message with report summary
-        const totalCustomers = entries.length;
-        const servedCustomers = entries.filter(e => e.status === 'Served').length;
-        const totalRatings = qrRatings.length;
-        
-        reportOutput.innerHTML = `
-            <div class="alert alert-success">
-                <h6><i class="bi bi-check-circle-fill"></i> Report Generated Successfully!</h6>
-                <div class="mt-2">
-                    <strong>Report Summary:</strong><br>
-                    • Period: ${startDate} to ${endDate}<br>
-                    • Customer Entries: ${totalCustomers}<br>
-                    • Served Customers: ${servedCustomers}<br>
-                    • QR Ratings: ${totalRatings}<br>
-                    • Format: ${reportFormat.toUpperCase()}
-                </div>
-                <small class="text-muted">Download should start automatically. If not, check your browser downloads.</small>
-            </div>
-        `;
+        try {
+            const reportOutput = document.getElementById('reportOutput');
+            const generateBtn = document.getElementById('generateReportBtn');
+            
+            // Show loading state
+            reportOutput.innerHTML = '<div class="alert alert-info"><div class="spinner-border spinner-border-sm me-2"></div>Generating comprehensive report... This may take a moment.</div>';
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<div class="spinner-border spinner-border-sm me-2"></div>Generating...';
 
-    } catch (error) {
-        console.error('Error generating report:', error);
-        document.getElementById('reportOutput').innerHTML = 
-            `<div class="alert alert-danger">
-                <h6><i class="bi bi-exclamation-triangle-fill"></i> Report Generation Failed</h6>
-                <p class="mb-0">Error: ${error.message}</p>
-                <small class="text-muted">Please try again or contact system administrator.</small>
-            </div>`;
-    } finally {
-        // Reset button state
-        const generateBtn = document.getElementById('generateReportBtn');
-        if (generateBtn) {
-            generateBtn.disabled = false;
-            generateBtn.innerHTML = 'Download Report';
-        }
-    }
+            // Get customer entries within date range
+            let query = db.collection('customerEntries')
+                .where('date', '>=', startDate)
+                .where('date', '<=', endDate);
+
+            const snapshot = await query.get();
+            const entries = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+            if (entries.length === 0) {
+                reportOutput.innerHTML = '<div class="alert alert-warning">No customer data found for the selected date range.</div>';
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = 'Download Report';
+                return;
+            }
+
+            // Get QR ratings for the same period
+            const qrSnapshot = await db.collection('customerRatings').get();
+            const qrRatings = qrSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+                .filter(rating => {
+                    let ratingDate;
+                    if (rating.submittedAt && typeof rating.submittedAt.toDate === 'function') {
+                        ratingDate = rating.submittedAt.toDate().toISOString().split('T')[0];
+                    } else if (rating.submittedAt) {
+                        ratingDate = new Date(rating.submittedAt).toISOString().split('T')[0];
+                    } else {
+                        return false;
+                    }
+                    return ratingDate >= startDate && ratingDate <= endDate;
+                });
+
+            // Generate report based on format with progress updates
+            reportOutput.innerHTML = '<div class="alert alert-info"><div class="spinner-border spinner-border-sm me-2"></div>Processing data and generating report...</div>';
+
+            switch (reportFormat) {
+    case 'csv':
+        await generateEnhancedCSVReport(entries, qrRatings, startDate, endDate);
+        break;
+    case 'pdf':
+        await generateEnhancedPDFReport(entries, qrRatings, startDate, endDate);
+        break;
+    case 'docx':
+        await generateEnhancedDOCXReport(entries, qrRatings, startDate, endDate);
+        break;
+    default:
+        throw new Error('Unsupported report format: ' + reportFormat);
 }
 
-  // Enhanced CSV Report Generation with Data Masking
-async function generateEnhancedCSVReport(entries, qrRatings, startDate, endDate) {
-    // Data masking function
-    const maskSensitiveData = (data) => {
-        if (!data) return '';
-        if (data.length <= 4) return data;
-        return '***' + data.slice(-4);
-    };
+            // Success message with report summary
+            const totalCustomers = entries.length;
+            const servedCustomers = entries.filter(e => e.status === 'Served').length;
+            const totalRatings = qrRatings.length;
+            
+            reportOutput.innerHTML = `
+                <div class="alert alert-success">
+                    <h6><i class="bi bi-check-circle-fill"></i> Report Generated Successfully!</h6>
+                    <div class="mt-2">
+                        <strong>Report Summary:</strong><br>
+                        • Period: ${startDate} to ${endDate}<br>
+                        • Customer Entries: ${totalCustomers}<br>
+                        • Served Customers: ${servedCustomers}<br>
+                        • QR Ratings: ${totalRatings}<br>
+                        • Format: ${reportFormat.toUpperCase()}
+                    </div>
+                    <small class="text-muted">Download should start automatically. If not, check your browser downloads.</small>
+                </div>
+            `;
 
-    // Enhanced Customer Entries CSV with S/N and masked data
-    const customerHeaders = [
-        'S/N', 'Visit Date', 'Time In', 'Time Out', 'Full Name', 
-        'ID/Passport Number', 'Phone Number', 'Email Address', 'Location/Region',
-        'Department Visited', 'Person to See', 'Reason for Visit', 'Service Status',
-        'Service Rating', 'Officer Remarks', 'Service Duration (Minutes)',
-        'Customer Comments', 'Date Created', 'Last Updated'
-    ];
-
-    const customerRows = entries.map((entry, index) => {
-        const location = entry.hqRegion === 'HQ' ? `HQ - ${entry.floor}` : entry.hqRegion;
-        const serviceDuration = entry.serviceTimeMinutes || '';
-        const createdAt = entry.createdAt ? 
-            (typeof entry.createdAt.toDate === 'function' ? 
-             entry.createdAt.toDate().toLocaleDateString() : 
-             new Date(entry.createdAt).toLocaleDateString()) : '';
-        const updatedAt = entry.updatedAt ? 
-            (typeof entry.updatedAt.toDate === 'function' ? 
-             entry.updatedAt.toDate().toLocaleDateString() : 
-             new Date(entry.updatedAt).toLocaleDateString()) : '';
-
-        return [
-            index + 1, // S/N instead of ticket number
-            entry.date || '',
-            entry.timeIn || '',
-            entry.timeOut || '',
-            entry.name || '',
-            maskSensitiveData(entry.idNo), // Masked ID
-            maskSensitiveData(entry.phoneNumber), // Masked phone
-            entry.email || '',
-            location,
-            entry.department || '',
-            entry.personToSee || '',
-            entry.reasonForVisit || '',
-            entry.status || '',
-            entry.serviceRating || '',
-            entry.officerRemarks || '',
-            serviceDuration,
-            entry.customerComments || '',
-            createdAt,
-            updatedAt
-        ];
-    });
-
-    const customerCSV = [customerHeaders, ...customerRows]
-        .map(row => row.map(field => `"${String(field).replace(/"/g, '""')}"`).join(','))
-        .join('\n');
-
-    // Enhanced QR Ratings CSV with masked data
-    const qrHeaders = [
-        'S/N', 'Rating', 'ID Number', 'Customer Status', 'Feedback Comment', 
-        'Submitted Date', 'Submitted Time', 'Rating Source', 'Service Category'
-    ];
-
-    const qrRows = qrRatings.map((rating, index) => {
-        let submittedDate = '';
-        let submittedTime = '';
-        
-        if (rating.submittedAt) {
-            const dateObj = rating.submittedAt.toDate ? 
-                rating.submittedAt.toDate() : 
-                new Date(rating.submittedAt);
-            submittedDate = dateObj.toLocaleDateString();
-            submittedTime = dateObj.toLocaleTimeString();
+        } catch (error) {
+            console.error('Error generating report:', error);
+            document.getElementById('reportOutput').innerHTML = 
+                `<div class="alert alert-danger">
+                    <h6><i class="bi bi-exclamation-triangle-fill"></i> Report Generation Failed</h6>
+                    <p class="mb-0">Error: ${error.message}</p>
+                    <small class="text-muted">Please try again or contact system administrator.</small>
+                </div>`;
+        } finally {
+            // Reset button state
+            const generateBtn = document.getElementById('generateReportBtn');
+            if (generateBtn) {
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = 'Download Report';
+            }
         }
+    }
 
-        return [
-            index + 1, // S/N
-            `${rating.rating}/5 - ${getRatingText(rating.rating)}`,
-            maskSensitiveData(rating.idNo), // Masked ID
-            rating.status || '',
-            rating.comment || '',
-            submittedDate,
-            submittedTime,
-            rating.source || 'QR Code',
-            rating.serviceCategory || 'General'
+    // Enhanced CSV Report Generation with Data Masking
+    async function generateEnhancedCSVReport(entries, qrRatings, startDate, endDate) {
+        // Data masking function
+        const maskSensitiveData = (data) => {
+            if (!data) return '';
+            if (data.length <= 4) return data;
+            return '***' + data.slice(-4);
+        };
+
+        // Enhanced Customer Entries CSV with S/N and masked data
+        const customerHeaders = [
+            'S/N', 'Visit Date', 'Time In', 'Time Out', 'Full Name', 
+            'ID/Passport Number', 'Phone Number', 'Email Address', 'Location/Region',
+            'Department Visited', 'Person to See', 'Reason for Visit', 'Service Status',
+            'Service Rating', 'Officer Remarks', 'Service Duration (Minutes)',
+            'Customer Comments', 'Date Created', 'Last Updated'
         ];
-    });
 
-    const qrCSV = [qrHeaders, ...qrRows]
-        .map(row => row.map(field => `"${String(field).replace(/"/g, '""')}"`).join(','))
-        .join('\n');
+        const customerRows = entries.map((entry, index) => {
+            const location = entry.hqRegion === 'HQ' ? `HQ - ${entry.floor}` : entry.hqRegion;
+            const serviceDuration = entry.serviceTimeMinutes || '';
+            const createdAt = entry.createdAt ? 
+                (typeof entry.createdAt.toDate === 'function' ? 
+                 entry.createdAt.toDate().toLocaleDateString() : 
+                 new Date(entry.createdAt).toLocaleDateString()) : '';
+            const updatedAt = entry.updatedAt ? 
+                (typeof entry.updatedAt.toDate === 'function' ? 
+                 entry.updatedAt.toDate().toLocaleDateString() : 
+                 new Date(entry.updatedAt).toLocaleDateString()) : '';
 
-    // Enhanced Summary Section
-    const totalCustomers = entries.length;
-    const servedCustomers = entries.filter(e => e.status === 'Served').length;
-    const pendingCustomers = entries.filter(e => e.status === 'Pending').length;
-    const transferredCustomers = entries.filter(e => e.status === 'Transferred').length;
-    const inProgressCustomers = entries.filter(e => e.status === 'In Progress').length;
-    
-    const serviceTimes = entries.filter(e => e.serviceTimeMinutes).map(e => e.serviceTimeMinutes);
-    const avgServiceTime = serviceTimes.length > 0 ? 
-        Math.round(serviceTimes.reduce((a, b) => a + b, 0) / serviceTimes.length) : 0;
-    
-    const serviceRate = totalCustomers > 0 ? Math.round((servedCustomers / totalCustomers) * 100) : 0;
-    
-    // QR Ratings Summary
-    const totalQrRatings = qrRatings.length;
-    const excellentRatings = qrRatings.filter(r => r.rating === 5).length;
-    const goodRatings = qrRatings.filter(r => r.rating === 4).length;
-    const fairRatings = qrRatings.filter(r => r.rating === 2 || r.rating === 3).length;
-    const poorRatings = qrRatings.filter(r => r.rating === 1).length;
-    const qrResponseRate = servedCustomers > 0 ? Math.round((totalQrRatings / servedCustomers) * 100) : 0;
+            return [
+                index + 1, // S/N instead of ticket number
+                entry.date || '',
+                entry.timeIn || '',
+                entry.timeOut || '',
+                entry.name || '',
+                maskSensitiveData(entry.idNo), // Masked ID
+                maskSensitiveData(entry.phoneNumber), // Masked phone
+                entry.email || '',
+                location,
+                entry.department || '',
+                entry.personToSee || '',
+                entry.reasonForVisit || '',
+                entry.status || '',
+                entry.serviceRating || '',
+                entry.officerRemarks || '',
+                serviceDuration,
+                entry.customerComments || '',
+                createdAt,
+                updatedAt
+            ];
+        });
 
-    const summaryCSV = `ORPP CUSTOMER SERVICE MANAGEMENT SYSTEM - COMPREHENSIVE REPORT
+        const customerCSV = [customerHeaders, ...customerRows]
+            .map(row => row.map(field => `"${String(field).replace(/"/g, '""')}"`).join(','))
+            .join('\n');
+
+        // Enhanced QR Ratings CSV with masked data
+        const qrHeaders = [
+            'S/N', 'Rating', 'ID Number', 'Customer Status', 'Feedback Comment', 
+            'Submitted Date', 'Submitted Time', 'Rating Source', 'Service Category'
+        ];
+
+        const qrRows = qrRatings.map((rating, index) => {
+            let submittedDate = '';
+            let submittedTime = '';
+            
+            if (rating.submittedAt) {
+                const dateObj = rating.submittedAt.toDate ? 
+                    rating.submittedAt.toDate() : 
+                    new Date(rating.submittedAt);
+                submittedDate = dateObj.toLocaleDateString();
+                submittedTime = dateObj.toLocaleTimeString();
+            }
+
+            return [
+                index + 1, // S/N
+                `${rating.rating}/5 - ${getRatingText(rating.rating)}`,
+                maskSensitiveData(rating.idNo), // Masked ID
+                rating.status || '',
+                rating.comment || '',
+                submittedDate,
+                submittedTime,
+                rating.source || 'QR Code',
+                rating.serviceCategory || 'General'
+            ];
+        });
+
+        const qrCSV = [qrHeaders, ...qrRows]
+            .map(row => row.map(field => `"${String(field).replace(/"/g, '""')}"`).join(','))
+            .join('\n');
+
+        // Enhanced Summary Section
+        const totalCustomers = entries.length;
+        const servedCustomers = entries.filter(e => e.status === 'Served').length;
+        const pendingCustomers = entries.filter(e => e.status === 'Pending').length;
+        const transferredCustomers = entries.filter(e => e.status === 'Transferred').length;
+        const inProgressCustomers = entries.filter(e => e.status === 'In Progress').length;
+        
+        const serviceTimes = entries.filter(e => e.serviceTimeMinutes).map(e => e.serviceTimeMinutes);
+        const avgServiceTime = serviceTimes.length > 0 ? 
+            Math.round(serviceTimes.reduce((a, b) => a + b, 0) / serviceTimes.length) : 0;
+        
+        const serviceRate = totalCustomers > 0 ? Math.round((servedCustomers / totalCustomers) * 100) : 0;
+        
+        // QR Ratings Summary
+        const totalQrRatings = qrRatings.length;
+        const excellentRatings = qrRatings.filter(r => r.rating === 5).length;
+        const goodRatings = qrRatings.filter(r => r.rating === 4).length;
+        const fairRatings = qrRatings.filter(r => r.rating === 2 || r.rating === 3).length;
+        const poorRatings = qrRatings.filter(r => r.rating === 1).length;
+        const qrResponseRate = servedCustomers > 0 ? Math.round((totalQrRatings / servedCustomers) * 100) : 0;
+
+        const summaryCSV = `ORPP CUSTOMER SERVICE MANAGEMENT SYSTEM - COMPREHENSIVE REPORT
 Generated for Period: ${startDate} to ${endDate}
 Report Generated on: ${new Date().toLocaleString()}
 Office of the Registrar of Political Parties (ORPP)
@@ -1338,27 +1500,27 @@ Customer Feedback Response Rate,${qrResponseRate}%
 
 DEPARTMENT PERFORMANCE SUMMARY:`;
 
-    // Add department performance summary
-    const deptSummary = entries.reduce((acc, entry) => {
-        const dept = entry.department || 'Unassigned';
-        if (!acc[dept]) {
-            acc[dept] = { total: 0, served: 0, pending: 0, transferred: 0 };
-        }
-        acc[dept].total++;
-        if (entry.status === 'Served') acc[dept].served++;
-        if (entry.status === 'Pending') acc[dept].pending++;
-        if (entry.status === 'Transferred') acc[dept].transferred++;
-        return acc;
-    }, {});
+        // Add department performance summary
+        const deptSummary = entries.reduce((acc, entry) => {
+            const dept = entry.department || 'Unassigned';
+            if (!acc[dept]) {
+                acc[dept] = { total: 0, served: 0, pending: 0, transferred: 0 };
+            }
+            acc[dept].total++;
+            if (entry.status === 'Served') acc[dept].served++;
+            if (entry.status === 'Pending') acc[dept].pending++;
+            if (entry.status === 'Transferred') acc[dept].transferred++;
+            return acc;
+        }, {});
 
-    let deptCSV = '';
-    Object.entries(deptSummary).forEach(([dept, stats]) => {
-        const successRate = stats.total > 0 ? Math.round((stats.served / stats.total) * 100) : 0;
-        deptCSV += `${dept},${stats.total},${stats.served},${stats.pending},${stats.transferred},${successRate}%\n`;
-    });
+        let deptCSV = '';
+        Object.entries(deptSummary).forEach(([dept, stats]) => {
+            const successRate = stats.total > 0 ? Math.round((stats.served / stats.total) * 100) : 0;
+            deptCSV += `${dept},${stats.total},${stats.served},${stats.pending},${stats.transferred},${successRate}%\n`;
+        });
 
-    // Combine all CSV sections
-    const fullCSV = `${summaryCSV}
+        // Combine all CSV sections
+        const fullCSV = `${summaryCSV}
 Department,Total Visits,Served,Pending,Transferred,Success Rate
 ${deptCSV}
 
@@ -1373,456 +1535,1773 @@ ${qrRows.map(row => row.join(',')).join('\n')}
 --- END OF REPORT ---
 Confidential - Office of the Registrar of Political Parties (ORPP)`;
 
-    // Download CSV
-    const blob = new Blob([fullCSV], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `ORPP_Customer_Service_Report_${startDate}_to_${endDate}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-}
+        // Download CSV
+        const blob = new Blob([fullCSV], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `ORPP_Customer_Service_Report_${startDate}_to_${endDate}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
 
-    // Enhanced PDF Report Generation with S/N and all records
     // Enhanced PDF Report Generation with Data Masking
-async function generateEnhancedPDFReport(entries, qrRatings, startDate, endDate) {
-    await waitForLibraries();
-    
-    if (typeof window.jspdf === 'undefined') {
-        throw new Error('PDF library not loaded. Please refresh and try again.');
-    }
-
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF();
-
-    // Data masking function
-    const maskSensitiveData = (data) => {
-        if (!data) return '';
-        if (data.length <= 4) return data;
-        return '***' + data.slice(-4);
-    };
-
-    // ORPP Header with styling
-    doc.setFillColor(26, 86, 219); // ORPP Blue
-    doc.rect(0, 0, 210, 30, 'F');
-    
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
-    doc.setFont('helvetica', 'bold');
-    doc.text('OFFICE OF THE REGISTRAR OF POLITICAL PARTIES', 105, 12, { align: 'center' });
-    
-    doc.setFontSize(12);
-    doc.text('CUSTOMER SERVICE MANAGEMENT SYSTEM', 105, 20, { align: 'center' });
-    
-    // Report Title
-    doc.setTextColor(0, 0, 0);
-    doc.setFontSize(14);
-    doc.setFont('helvetica', 'bold');
-    doc.text('COMPREHENSIVE CUSTOMER SERVICE REPORT', 105, 40, { align: 'center' });
-    
-    // Report Period
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`Report Period: ${startDate} to ${endDate}`, 105, 48, { align: 'center' });
-    doc.text(`Generated on: ${new Date().toLocaleString()}`, 105, 54, { align: 'center' });
-
-    let yPosition = 70;
-
-    // Executive Summary Section
-    doc.setFontSize(12);
-    doc.setFont('helvetica', 'bold');
-    doc.text('EXECUTIVE SUMMARY', 14, yPosition);
-    yPosition += 10;
-
-    // Calculate summary statistics
-    const totalCustomers = entries.length;
-    const servedCustomers = entries.filter(e => e.status === 'Served').length;
-    const pendingCustomers = entries.filter(e => e.status === 'Pending').length;
-    const transferredCustomers = entries.filter(e => e.status === 'Transferred').length;
-    const serviceRate = totalCustomers > 0 ? Math.round((servedCustomers / totalCustomers) * 100) : 0;
-
-    const serviceTimes = entries.filter(e => e.serviceTimeMinutes).map(e => e.serviceTimeMinutes);
-    const avgServiceTime = serviceTimes.length > 0 ? 
-        Math.round(serviceTimes.reduce((a, b) => a + b, 0) / serviceTimes.length) : 0;
-
-    // QR Ratings Summary
-    const totalQrRatings = qrRatings.length;
-    const excellentRatings = qrRatings.filter(r => r.rating === 5).length;
-    const goodRatings = qrRatings.filter(r => r.rating === 4).length;
-    const fairRatings = qrRatings.filter(r => r.rating === 2 || r.rating === 3).length;
-    const poorRatings = qrRatings.filter(r => r.rating === 1).length;
-    const qrResponseRate = servedCustomers > 0 ? Math.round((totalQrRatings / servedCustomers) * 100) : 0;
-
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    
-    // Service Metrics
-    doc.text(`• Total Customer Visits: ${totalCustomers}`, 20, yPosition);
-    yPosition += 6;
-    doc.text(`• Successfully Served: ${servedCustomers}`, 20, yPosition);
-    yPosition += 6;
-    doc.text(`• Pending Service: ${pendingCustomers}`, 20, yPosition);
-    yPosition += 6;
-    doc.text(`• Transferred Cases: ${transferredCustomers}`, 20, yPosition);
-    yPosition += 6;
-    doc.text(`• Service Completion Rate: ${serviceRate}%`, 20, yPosition);
-    yPosition += 6;
-    doc.text(`• Average Service Time: ${avgServiceTime} minutes`, 20, yPosition);
-    yPosition += 10;
-
-    // Customer Feedback Metrics
-    doc.setFont('helvetica', 'bold');
-    doc.text('CUSTOMER FEEDBACK SUMMARY:', 14, yPosition);
-    yPosition += 6;
-    doc.setFont('helvetica', 'normal');
-    doc.text(`• Total QR Ratings Received: ${totalQrRatings}`, 20, yPosition);
-    yPosition += 6;
-    doc.text(`• Excellent Ratings (5/5): ${excellentRatings}`, 20, yPosition);
-    yPosition += 6;
-    doc.text(`• Good Ratings (4/5): ${goodRatings}`, 20, yPosition);
-    yPosition += 6;
-    doc.text(`• Fair Ratings (2-3/5): ${fairRatings}`, 20, yPosition);
-    yPosition += 6;
-    doc.text(`• Poor Ratings (1/5): ${poorRatings}`, 20, yPosition);
-    yPosition += 6;
-    doc.text(`• Customer Feedback Response Rate: ${qrResponseRate}%`, 20, yPosition);
-    yPosition += 15;
-
-    // Department Performance Table
-    if (yPosition > 250) {
-        doc.addPage();
-        yPosition = 20;
-    }
-
-    doc.setFont('helvetica', 'bold');
-    doc.text('DEPARTMENT PERFORMANCE SUMMARY', 14, yPosition);
-    yPosition += 10;
-
-    const deptSummary = entries.reduce((acc, entry) => {
-        const dept = entry.department || 'Unassigned';
-        if (!acc[dept]) {
-            acc[dept] = { total: 0, served: 0, pending: 0 };
+    async function generateEnhancedPDFReport(entries, qrRatings, startDate, endDate) {
+        await waitForLibraries();
+        
+        if (typeof window.jspdf === 'undefined') {
+            throw new Error('PDF library not loaded. Please refresh and try again.');
         }
-        acc[dept].total++;
-        if (entry.status === 'Served') acc[dept].served++;
-        if (entry.status === 'Pending') acc[dept].pending++;
-        return acc;
-    }, {});
 
-    const tableData = Object.entries(deptSummary).map(([dept, stats]) => {
-        const successRate = stats.total > 0 ? Math.round((stats.served / stats.total) * 100) : 0;
-        return [dept, stats.total.toString(), stats.served.toString(), stats.pending.toString(), `${successRate}%`];
-    });
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
 
-    doc.autoTable({
-        startY: yPosition,
-        head: [['Department', 'Total Visits', 'Served', 'Pending', 'Success Rate']],
-        body: tableData,
-        theme: 'grid',
-        headStyles: { fillColor: [26, 86, 219] },
-        styles: { fontSize: 8 },
-        columnStyles: {
-            0: { cellWidth: 40 },
-            1: { cellWidth: 25 },
-            2: { cellWidth: 25 },
-            3: { cellWidth: 25 },
-            4: { cellWidth: 25 }
-        }
-    });
+        // Data masking function
+        const maskSensitiveData = (data) => {
+            if (!data) return '';
+            if (data.length <= 4) return data;
+            return '***' + data.slice(-4);
+        };
 
-    yPosition = doc.lastAutoTable.finalY + 10;
+        // ORPP Header with styling
+        doc.setFillColor(26, 86, 219); // ORPP Blue
+        doc.rect(0, 0, 210, 30, 'F');
+        
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(16);
+        doc.setFont('helvetica', 'bold');
+        doc.text('OFFICE OF THE REGISTRAR OF POLITICAL PARTIES', 105, 12, { align: 'center' });
+        
+        doc.setFontSize(12);
+        doc.text('CUSTOMER SERVICE MANAGEMENT SYSTEM', 105, 20, { align: 'center' });
+        
+        // Report Title
+        doc.setTextColor(0, 0, 0);
+        doc.setFontSize(14);
+        doc.setFont('helvetica', 'bold');
+        doc.text('COMPREHENSIVE CUSTOMER SERVICE REPORT', 105, 40, { align: 'center' });
+        
+        // Report Period
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        doc.text(`Report Period: ${startDate} to ${endDate}`, 105, 48, { align: 'center' });
+        doc.text(`Generated on: ${new Date().toLocaleString()}`, 105, 54, { align: 'center' });
 
-    // Customer Visit Records (ALL records with S/N and masked data)
-    if (entries.length > 0) {
-        if (yPosition > 200) {
+        let yPosition = 70;
+
+        // Executive Summary Section
+        doc.setFontSize(12);
+        doc.setFont('helvetica', 'bold');
+        doc.text('EXECUTIVE SUMMARY', 14, yPosition);
+        yPosition += 10;
+
+        // Calculate summary statistics
+        const totalCustomers = entries.length;
+        const servedCustomers = entries.filter(e => e.status === 'Served').length;
+        const pendingCustomers = entries.filter(e => e.status === 'Pending').length;
+        const transferredCustomers = entries.filter(e => e.status === 'Transferred').length;
+        const serviceRate = totalCustomers > 0 ? Math.round((servedCustomers / totalCustomers) * 100) : 0;
+
+        const serviceTimes = entries.filter(e => e.serviceTimeMinutes).map(e => e.serviceTimeMinutes);
+        const avgServiceTime = serviceTimes.length > 0 ? 
+            Math.round(serviceTimes.reduce((a, b) => a + b, 0) / serviceTimes.length) : 0;
+
+        // QR Ratings Summary
+        const totalQrRatings = qrRatings.length;
+        const excellentRatings = qrRatings.filter(r => r.rating === 5).length;
+        const goodRatings = qrRatings.filter(r => r.rating === 4).length;
+        const fairRatings = qrRatings.filter(r => r.rating === 2 || r.rating === 3).length;
+        const poorRatings = qrRatings.filter(r => r.rating === 1).length;
+        const qrResponseRate = servedCustomers > 0 ? Math.round((totalQrRatings / servedCustomers) * 100) : 0;
+
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        
+        // Service Metrics
+        doc.text(`• Total Customer Visits: ${totalCustomers}`, 20, yPosition);
+        yPosition += 6;
+        doc.text(`• Successfully Served: ${servedCustomers}`, 20, yPosition);
+        yPosition += 6;
+        doc.text(`• Pending Service: ${pendingCustomers}`, 20, yPosition);
+        yPosition += 6;
+        doc.text(`• Transferred Cases: ${transferredCustomers}`, 20, yPosition);
+        yPosition += 6;
+        doc.text(`• Service Completion Rate: ${serviceRate}%`, 20, yPosition);
+        yPosition += 6;
+        doc.text(`• Average Service Time: ${avgServiceTime} minutes`, 20, yPosition);
+        yPosition += 10;
+
+        // Customer Feedback Metrics
+        doc.setFont('helvetica', 'bold');
+        doc.text('CUSTOMER FEEDBACK SUMMARY:', 14, yPosition);
+        yPosition += 6;
+        doc.setFont('helvetica', 'normal');
+        doc.text(`• Total QR Ratings Received: ${totalQrRatings}`, 20, yPosition);
+        yPosition += 6;
+        doc.text(`• Excellent Ratings (5/5): ${excellentRatings}`, 20, yPosition);
+        yPosition += 6;
+        doc.text(`• Good Ratings (4/5): ${goodRatings}`, 20, yPosition);
+        yPosition += 6;
+        doc.text(`• Fair Ratings (2-3/5): ${fairRatings}`, 20, yPosition);
+        yPosition += 6;
+        doc.text(`• Poor Ratings (1/5): ${poorRatings}`, 20, yPosition);
+        yPosition += 6;
+        doc.text(`• Customer Feedback Response Rate: ${qrResponseRate}%`, 20, yPosition);
+        yPosition += 15;
+
+        // Department Performance Table
+        if (yPosition > 250) {
             doc.addPage();
             yPosition = 20;
         }
 
         doc.setFont('helvetica', 'bold');
-        doc.text('CUSTOMER VISIT RECORDS (All Records)', 14, yPosition);
+        doc.text('DEPARTMENT PERFORMANCE SUMMARY', 14, yPosition);
         yPosition += 10;
 
-        const customerTableData = entries.map((entry, index) => [
-            (index + 1).toString(), // S/N
-            entry.date || '',
-            entry.name || '',
-            maskSensitiveData(entry.idNo), // Masked ID
-            entry.department || '',
-            entry.status || ''
-        ]);
+        const deptSummary = entries.reduce((acc, entry) => {
+            const dept = entry.department || 'Unassigned';
+            if (!acc[dept]) {
+                acc[dept] = { total: 0, served: 0, pending: 0 };
+            }
+            acc[dept].total++;
+            if (entry.status === 'Served') acc[dept].served++;
+            if (entry.status === 'Pending') acc[dept].pending++;
+            return acc;
+        }, {});
+
+        const tableData = Object.entries(deptSummary).map(([dept, stats]) => {
+            const successRate = stats.total > 0 ? Math.round((stats.served / stats.total) * 100) : 0;
+            return [dept, stats.total.toString(), stats.served.toString(), stats.pending.toString(), `${successRate}%`];
+        });
 
         doc.autoTable({
             startY: yPosition,
-            head: [['S/N', 'Date', 'Name', 'ID Number', 'Department', 'Status']],
-            body: customerTableData,
+            head: [['Department', 'Total Visits', 'Served', 'Pending', 'Success Rate']],
+            body: tableData,
             theme: 'grid',
             headStyles: { fillColor: [26, 86, 219] },
-            styles: { fontSize: 7 },
+            styles: { fontSize: 8 },
             columnStyles: {
-                0: { cellWidth: 10 }, // S/N column
-                1: { cellWidth: 20 },
-                2: { cellWidth: 30 },
+                0: { cellWidth: 40 },
+                1: { cellWidth: 25 },
+                2: { cellWidth: 25 },
                 3: { cellWidth: 25 },
-                4: { cellWidth: 30 },
-                5: { cellWidth: 20 }
-            },
-            margin: { top: 10 }
+                4: { cellWidth: 25 }
+            }
         });
 
         yPosition = doc.lastAutoTable.finalY + 10;
-    }
 
-    // QR Ratings Records (ALL records with S/N and masked data)
-    if (qrRatings.length > 0) {
-        if (yPosition > 200) {
-            doc.addPage();
-            yPosition = 20;
-        }
-
-        doc.setFont('helvetica', 'bold');
-        doc.text('QR CODE CUSTOMER FEEDBACK RECORDS (All Records)', 14, yPosition);
-        yPosition += 10;
-
-        const qrTableData = qrRatings.map((rating, index) => {
-            let submittedDate = '';
-            if (rating.submittedAt) {
-                const dateObj = rating.submittedAt.toDate ? 
-                    rating.submittedAt.toDate() : 
-                    new Date(rating.submittedAt);
-                submittedDate = dateObj.toLocaleDateString();
+        // Customer Visit Records (ALL records with S/N and masked data)
+        if (entries.length > 0) {
+            if (yPosition > 200) {
+                doc.addPage();
+                yPosition = 20;
             }
 
-            return [
+            doc.setFont('helvetica', 'bold');
+            doc.text('CUSTOMER VISIT RECORDS (All Records)', 14, yPosition);
+            yPosition += 10;
+
+            const customerTableData = entries.map((entry, index) => [
                 (index + 1).toString(), // S/N
-                `${rating.rating}/5`,
-                maskSensitiveData(rating.idNo), // Masked ID
-                rating.status || '',
-                rating.comment ? (rating.comment.length > 50 ? rating.comment.substring(0, 50) + '...' : rating.comment) : '',
-                submittedDate
-            ];
-        });
+                entry.date || '',
+                entry.name || '',
+                maskSensitiveData(entry.idNo), // Masked ID
+                entry.department || '',
+                entry.status || ''
+            ]);
 
-        doc.autoTable({
-            startY: yPosition,
-            head: [['S/N', 'Rating', 'ID Number', 'Status', 'Comment', 'Date']],
-            body: qrTableData,
-            theme: 'grid',
-            headStyles: { fillColor: [26, 86, 219] },
-            styles: { fontSize: 7 },
-            columnStyles: {
-                0: { cellWidth: 10 }, // S/N column
-                1: { cellWidth: 15 },
-                2: { cellWidth: 25 },
-                3: { cellWidth: 20 },
-                4: { cellWidth: 40 },
-                5: { cellWidth: 20 }
-            }
-        });
-    }
+            doc.autoTable({
+                startY: yPosition,
+                head: [['S/N', 'Date', 'Name', 'ID Number', 'Department', 'Status']],
+                body: customerTableData,
+                theme: 'grid',
+                headStyles: { fillColor: [26, 86, 219] },
+                styles: { fontSize: 7 },
+                columnStyles: {
+                    0: { cellWidth: 10 }, // S/N column
+                    1: { cellWidth: 20 },
+                    2: { cellWidth: 30 },
+                    3: { cellWidth: 25 },
+                    4: { cellWidth: 30 },
+                    5: { cellWidth: 20 }
+                },
+                margin: { top: 10 }
+            });
 
-    // Footer
-    const pageCount = doc.internal.getNumberOfPages();
-    for (let i = 1; i <= pageCount; i++) {
-        doc.setPage(i);
-        doc.setFontSize(8);
-        doc.setTextColor(100, 100, 100);
-        doc.text(`Confidential - Office of the Registrar of Political Parties (ORPP) - Page ${i} of ${pageCount}`, 105, 290, { align: 'center' });
-    }
-
-    // Download PDF
-    doc.save(`ORPP_Customer_Service_Report_${startDate}_to_${endDate}.pdf`);
-}
-
-    // Enhanced DOCX Report Generation with S/N and all records
-    // Enhanced DOCX Report Generation with Professional ORPP Formatting
-async function generateEnhancedDOCXReport(entries, qrRatings, startDate, endDate) {
-    // Data masking function for sensitive information
-    const maskSensitiveData = (data) => {
-        if (!data) return '';
-        if (data.length <= 4) return data;
-        return '***' + data.slice(-4);
-    };
-
-    const totalCustomers = entries.length;
-    const servedCustomers = entries.filter(e => e.status === 'Served').length;
-    const pendingCustomers = entries.filter(e => e.status === 'Pending').length;
-    const transferredCustomers = entries.filter(e => e.status === 'Transferred').length;
-    const inProgressCustomers = entries.filter(e => e.status === 'In Progress').length;
-    
-    // Calculate service metrics
-    const serviceTimes = entries.filter(e => e.serviceTimeMinutes).map(e => e.serviceTimeMinutes);
-    const avgServiceTime = serviceTimes.length > 0 ? 
-        Math.round(serviceTimes.reduce((a, b) => a + b, 0) / serviceTimes.length) : 0;
-    
-    const serviceRate = totalCustomers > 0 ? Math.round((servedCustomers / totalCustomers) * 100) : 0;
-
-    // QR Ratings Summary
-    const totalQrRatings = qrRatings.length;
-    const excellentRatings = qrRatings.filter(r => r.rating === 5).length;
-    const goodRatings = qrRatings.filter(r => r.rating === 4).length;
-    const fairRatings = qrRatings.filter(r => r.rating === 2 || r.rating === 3).length;
-    const poorRatings = qrRatings.filter(r => r.rating === 1).length;
-    const qrWithComments = qrRatings.filter(r => r.comment && r.comment.trim()).length;
-    const qrResponseRate = servedCustomers > 0 ? Math.round((totalQrRatings / servedCustomers) * 100) : 0;
-
-    // Department Performance Summary
-    const deptSummary = entries.reduce((acc, entry) => {
-        const dept = entry.department || 'Unassigned';
-        if (!acc[dept]) {
-            acc[dept] = { total: 0, served: 0, pending: 0, transferred: 0 };
+            yPosition = doc.lastAutoTable.finalY + 10;
         }
-        acc[dept].total++;
-        if (entry.status === 'Served') acc[dept].served++;
-        if (entry.status === 'Pending') acc[dept].pending++;
-        if (entry.status === 'Transferred') acc[dept].transferred++;
+
+        // QR Ratings Records (ALL records with S/N and masked data)
+        if (qrRatings.length > 0) {
+            if (yPosition > 200) {
+                doc.addPage();
+                yPosition = 20;
+            }
+
+            doc.setFont('helvetica', 'bold');
+            doc.text('QR CODE CUSTOMER FEEDBACK RECORDS (All Records)', 14, yPosition);
+            yPosition += 10;
+
+            const qrTableData = qrRatings.map((rating, index) => {
+                let submittedDate = '';
+                if (rating.submittedAt) {
+                    const dateObj = rating.submittedAt.toDate ? 
+                        rating.submittedAt.toDate() : 
+                        new Date(rating.submittedAt);
+                    submittedDate = dateObj.toLocaleDateString();
+                }
+
+                return [
+                    (index + 1).toString(), // S/N
+                    `${rating.rating}/5`,
+                    maskSensitiveData(rating.idNo), // Masked ID
+                    rating.status || '',
+                    rating.comment ? (rating.comment.length > 50 ? rating.comment.substring(0, 50) + '...' : rating.comment) : '',
+                    submittedDate
+                ];
+            });
+
+            doc.autoTable({
+                startY: yPosition,
+                head: [['S/N', 'Rating', 'ID Number', 'Status', 'Comment', 'Date']],
+                body: qrTableData,
+                theme: 'grid',
+                headStyles: { fillColor: [26, 86, 219] },
+                styles: { fontSize: 7 },
+                columnStyles: {
+                    0: { cellWidth: 10 }, // S/N column
+                    1: { cellWidth: 15 },
+                    2: { cellWidth: 25 },
+                    3: { cellWidth: 20 },
+                    4: { cellWidth: 40 },
+                    5: { cellWidth: 20 }
+                }
+            });
+        }
+
+        // Footer
+        const pageCount = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= pageCount; i++) {
+            doc.setPage(i);
+            doc.setFontSize(8);
+            doc.setTextColor(100, 100, 100);
+            doc.text(`Confidential - Office of the Registrar of Political Parties (ORPP) - Page ${i} of ${pageCount}`, 105, 290, { align: 'center' });
+        }
+
+        // Download PDF
+        doc.save(`ORPP_Customer_Service_Report_${startDate}_to_${endDate}.pdf`);
+    }
+
+ 
+// Enhanced DOCX Generation with ORPP Corporate Formatting
+// Enhanced DOCX Generation with ORPP Corporate Formatting and Proper Page Breaks
+// Enhanced DOCX Generation with Proper Page Footers and All Ratings
+async function generateEnhancedDOCXReport(entries, qrRatings, startDate, endDate) {
+    // Calculate required metrics for the DOCX report
+    const totalCustomers = entries.length;
+    
+    // Get ratings from customerEntries (serviceRating field)
+    const ratedEntries = entries.filter(e => e.serviceRating && !isNaN(e.serviceRating));
+    const ratedCustomers = ratedEntries.length;
+    const ratingPercentage = totalCustomers > 0 ? Math.round((ratedCustomers / totalCustomers) * 100) : 0;
+    
+    // Calculate rating distribution from customerEntries
+    const ratingDistribution = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0};
+    entries.forEach(entry => {
+        if (entry.serviceRating && !isNaN(entry.serviceRating)) {
+            const rating = parseInt(entry.serviceRating);
+            if (rating >= 1 && rating <= 5) {
+                ratingDistribution[rating]++;
+            }
+        }
+    });
+    
+    // Calculate average rating from customerEntries
+    const averageRating = ratedEntries.length > 0 ? 
+        (ratedEntries.reduce((sum, e) => sum + parseInt(e.serviceRating), 0) / ratedEntries.length).toFixed(1) : 0;
+    
+    // Get top services
+    const serviceData = entries.reduce((acc, entry) => {
+        const reason = entry.reasonForVisit || 'Unknown';
+        acc[reason] = (acc[reason] || 0) + 1;
         return acc;
     }, {});
+    
+    const topServices = Object.entries(serviceData)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([service]) => service)
+        .join(', ');
+    
+    // Fetch actual recommendations and observations from database
+    const recommendations = await getRecommendationsForPeriod(startDate, endDate);
+    const observations = await getObservationsForPeriod(startDate, endDate);
+    
+    // Call the actual DOCX generation function
+    await generateDOCXReport(
+        entries, 
+        observations, 
+        recommendations, 
+        qrRatings, // Pass QR ratings to the function
+        startDate, 
+        endDate, 
+        totalCustomers, 
+        ratedCustomers,
+        ratingPercentage, 
+        ratingDistribution, 
+        averageRating, 
+        topServices
+    );
+}
 
-    // Generate detailed customer records with masked data
-    const customerRecords = entries.map((entry, index) => {
-        const location = entry.hqRegion === 'HQ' ? `HQ - ${entry.floor}` : entry.hqRegion;
-        const maskedId = maskSensitiveData(entry.idNo);
-        const maskedPhone = maskSensitiveData(entry.phoneNumber);
+// Helper functions to fetch data from Firestore
+async function getObservationsForPeriod(startDate, endDate) {
+    try {
+        const snapshot = await db.collection('observations')
+            .where('date', '>=', startDate)
+            .where('date', '<=', endDate)
+            .get();
         
-        return `${index + 1}. Ticket #${String(entry.ticketNumber).padStart(3, '0')} | ${entry.date} | ${entry.name} | ID: ${maskedId} | Phone: ${maskedPhone} | ${location} | ${entry.department} | ${entry.status} | Reason: ${entry.reasonForVisit}`;
-    }).join('\n');
+        return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    } catch (error) {
+        console.error('Error loading observations:', error);
+        return [];
+    }
+}
 
-    // Generate detailed QR ratings with masked data
-    const qrRecords = qrRatings.map((rating, index) => {
-        let submittedDate = '';
-        let submittedTime = '';
+async function getRecommendationsForPeriod(startDate, endDate) {
+    try {
+        const snapshot = await db.collection('recommendations')
+            .where('date', '>=', startDate)
+            .where('date', '<=', endDate)
+            .get();
         
-        if (rating.submittedAt) {
-            const dateObj = rating.submittedAt.toDate ? 
-                rating.submittedAt.toDate() : 
-                new Date(rating.submittedAt);
-            submittedDate = dateObj.toLocaleDateString();
-            submittedTime = dateObj.toLocaleTimeString();
+        return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    } catch (error) {
+        console.error('Error loading recommendations:', error);
+        return [];
+    }
+}
+
+// Enhanced DOCX Generation with ORPP Corporate Formatting and All Ratings
+async function generateDOCXReport(entries, observations, recommendations, qrRatings, startDate, endDate, totalCustomers, ratedCustomers,
+                            ratingPercentage, ratingDistribution, averageRating, topServices) {
+    console.log('Generating DOCX table with', entries.length, 'entries');
+    console.log('Recommendations found:', recommendations.length);
+    console.log('Observations found:', observations.length);
+    console.log('QR Ratings found:', qrRatings.length);
+    console.log('Service Ratings from entries:', ratedCustomers);
+
+    try {
+        const {
+            Document, Packer, Paragraph, Table, TableRow, TableCell, TextRun,
+            HeadingLevel, AlignmentType, WidthType, PageBreak,
+            Footer, PageNumber, ShadingType, BorderStyle
+        } = window.docx;
+
+        // ORPP Official Colors
+        const ORPP_COLORS = {
+            primary: '1A56DB',    // ORPP Blue
+            secondary: 'FF9800',  // ORPP Orange/Amber
+            success: '4CAF50',    // Green
+            warning: 'FFC107',    // Amber
+            danger: 'F44336',     // Red
+            dark: '333333',       // Dark Gray
+            light: 'F8F9FA'       // Light Gray
+        };
+
+        // Helper function to format date for display
+        function formatDateForDisplay(dateString) {
+            const date = new Date(dateString);
+            const day = date.getDate();
+            const suffix = day === 1 ? 'ST' : day === 2 ? 'ND' : day === 3 ? 'RD' : 'TH';
+            const month = date.toLocaleString('en-US', { month: 'long' }).toUpperCase();
+            const year = date.getFullYear();
+            return `${day}${suffix} ${month}, ${year}`;
         }
-        
-        const maskedId = maskSensitiveData(rating.idNo);
-        const ratingText = getRatingText(rating.rating);
-        
-        return `${index + 1}. ${rating.rating}/5 (${ratingText}) | ID: ${maskedId} | Status: ${rating.status || 'N/A'} | Comment: "${rating.comment || 'No comment'}" | Date: ${submittedDate} ${submittedTime}`;
-    }).join('\n');
 
-    // Professional ORPP Report Structure
-    const reportText = `
-================================================================================
-                    OFFICE OF THE REGISTRAR OF POLITICAL PARTIES
-                         CUSTOMER SERVICE MANAGEMENT SYSTEM
-                      COMPREHENSIVE CUSTOMER SERVICE REPORT
-================================================================================
+        // Enhanced helper functions for table creation with ORPP styling
+        function createHeaderCell(text) {
+            return new TableCell({
+                children: [new Paragraph({
+                    children: [new TextRun({ 
+                        text: text, 
+                        bold: true,
+                        color: "FFFFFF",
+                        size: 22
+                    })],
+                    alignment: AlignmentType.CENTER
+                })],
+                shading: {
+                    type: ShadingType.CLEAR,
+                    fill: ORPP_COLORS.primary,
+                    color: "auto"
+                },
+                margins: {
+                    top: 100,
+                    bottom: 100,
+                    left: 100,
+                    right: 100
+                }
+            });
+        }
 
-REPORT PERIOD: ${startDate} to ${endDate}
-GENERATED ON: ${new Date().toLocaleString()}
-GENERATED BY: ${auth.currentUser?.email || 'System Administrator'}
+        function createCell(text, isHighlighted = false) {
+            return new TableCell({
+                children: [new Paragraph({ 
+                    children: [new TextRun({ 
+                        text: text || 'N/A',
+                        color: isHighlighted ? ORPP_COLORS.primary : "000000",
+                        bold: isHighlighted
+                    })] 
+                })],
+                shading: isHighlighted ? {
+                    type: ShadingType.CLEAR,
+                    fill: "F0F8FF"
+                } : undefined
+            });
+        }
 
-================================================================================
-                              EXECUTIVE SUMMARY
-================================================================================
+        // Helper function to mask phone numbers
+        function maskPhoneNumber(phone) {
+            if (!phone) return 'N/A';
+            if (phone.length <= 4) return phone;
+            return 'XXX-XXX-' + phone.slice(-3);
+        }
 
-SERVICE PERFORMANCE METRICS:
-----------------------------
-• Total Customer Visits: ${totalCustomers}
-• Successfully Served: ${servedCustomers}
-• Pending Service: ${pendingCustomers}
-• Transferred Cases: ${transferredCustomers}
-• In Progress: ${inProgressCustomers}
-• Service Completion Rate: ${serviceRate}%
-• Average Service Time: ${avgServiceTime} minutes
+        // Create customer details table with ALL entries
+        const customerTableRows = [];
 
-CUSTOMER FEEDBACK ANALYSIS:
----------------------------
-• Total QR Ratings Received: ${totalQrRatings}
-• Excellent Ratings (5/5): ${excellentRatings}
-• Good Ratings (4/5): ${goodRatings}
-• Fair Ratings (2-3/5): ${fairRatings}
-• Poor Ratings (1/5): ${poorRatings}
-• Ratings with Comments: ${qrWithComments}
-• Customer Feedback Response Rate: ${qrResponseRate}%
+        // Add header row with ORPP styling
+        customerTableRows.push(
+            new TableRow({
+                children: [
+                    createHeaderCell('S/No'),
+                    createHeaderCell('Date'),
+                    createHeaderCell('Name'),
+                    createHeaderCell('Contact'),
+                    createHeaderCell('Person/Office'),
+                    createHeaderCell('Time In'),
+                    createHeaderCell('Time Out'),
+                    createHeaderCell('Reason for Visit'),
+                    createHeaderCell('Status'),
+                    createHeaderCell('Rating')
+                ],
+                tableHeader: true
+            })
+        );
 
-================================================================================
-                          DEPARTMENT PERFORMANCE
-================================================================================
+        // Add data rows with alternating colors
+        entries.forEach((entry, index) => {
+            const isEvenRow = index % 2 === 0;
+            customerTableRows.push(
+                new TableRow({
+                    children: [
+                        createCell((index + 1).toString()),
+                        createCell(entry.date || entry.visitDate),
+                        createCell(entry.name, true), // Highlight customer names
+                        createCell(maskPhoneNumber(entry.phoneNumber)),
+                        createCell(entry.department || 'RPP Reception'),
+                        createCell(entry.timeIn),
+                        createCell(entry.timeOut),
+                        createCell(entry.reasonForVisit),
+                        createCell(entry.status || 'Pending'),
+                        createCell(entry.serviceRating ? `${entry.serviceRating}/5` : 'Not Rated', entry.serviceRating > 3)
+                    ],
+                    ...(isEvenRow && {
+                        shading: {
+                            type: ShadingType.CLEAR,
+                            fill: ORPP_COLORS.light
+                        }
+                    })
+                })
+            );
+        });
 
-${Object.entries(deptSummary)
-    .map(([dept, stats]) => {
-        const successRate = stats.total > 0 ? Math.round((stats.served / stats.total) * 100) : 0;
-        return `${dept}:
-  - Total Visits: ${stats.total}
-  - Served: ${stats.served}
-  - Pending: ${stats.pending}
-  - Transferred: ${stats.transferred}
-  - Success Rate: ${successRate}%`;
-    })
-    .join('\n\n')}
+        // Create enhanced ratings distribution table with ORPP colors
+        const ratingsTable = new Table({
+            rows: [
+                new TableRow({
+                    children: [
+                        createHeaderCell('Rating'),
+                        createHeaderCell('1 (Poor)'),
+                        createHeaderCell('2 (Fair)'),
+                        createHeaderCell('3 (Fair)'),
+                        createHeaderCell('4 (Good)'),
+                        createHeaderCell('5 (Excellent)'),
+                        createHeaderCell('Average Rating')
+                    ]
+                }),
+                new TableRow({
+                    children: [
+                        createCell('Count'),
+                        createCell((ratingDistribution[1] || 0).toString(), ratingDistribution[1] > 0),
+                        createCell((ratingDistribution[2] || 0).toString(), ratingDistribution[2] > 0),
+                        createCell((ratingDistribution[3] || 0).toString(), ratingDistribution[3] > 0),
+                        createCell((ratingDistribution[4] || 0).toString(), ratingDistribution[4] > 0),
+                        createCell((ratingDistribution[5] || 0).toString(), ratingDistribution[5] > 0),
+                        createCell(averageRating.toString(), true) // Highlight average rating
+                    ]
+                })
+            ]
+        });
 
-================================================================================
-                    DETAILED CUSTOMER VISIT RECORDS
-                    (All ${entries.length} Records)
-================================================================================
+        // Create QR Ratings distribution table
+        const qrRatingDistribution = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0};
+        qrRatings.forEach(rating => {
+            if (rating.rating >= 1 && rating.rating <= 5) {
+                qrRatingDistribution[rating.rating]++;
+            }
+        });
 
-${customerRecords}
+        const totalQrRatings = qrRatings.length;
+        const qrAverageRating = totalQrRatings > 0 ? 
+            (qrRatings.reduce((sum, r) => sum + r.rating, 0) / totalQrRatings).toFixed(1) : 0;
 
-================================================================================
-                    CUSTOMER FEEDBACK RECORDS
-                    (All ${qrRatings.length} Records)
-================================================================================
+        const qrRatingsTable = new Table({
+            rows: [
+                new TableRow({
+                    children: [
+                        createHeaderCell('QR Rating'),
+                        createHeaderCell('1 (Poor)'),
+                        createHeaderCell('2 (Fair)'),
+                        createHeaderCell('3 (Fair)'),
+                        createHeaderCell('4 (Good)'),
+                        createHeaderCell('5 (Excellent)'),
+                        createHeaderCell('Average Rating')
+                    ]
+                }),
+                new TableRow({
+                    children: [
+                        createCell('Count'),
+                        createCell((qrRatingDistribution[1] || 0).toString(), qrRatingDistribution[1] > 0),
+                        createCell((qrRatingDistribution[2] || 0).toString(), qrRatingDistribution[2] > 0),
+                        createCell((qrRatingDistribution[3] || 0).toString(), qrRatingDistribution[3] > 0),
+                        createCell((qrRatingDistribution[4] || 0).toString(), qrRatingDistribution[4] > 0),
+                        createCell((qrRatingDistribution[5] || 0).toString(), qrRatingDistribution[5] > 0),
+                        createCell(qrAverageRating.toString(), true) // Highlight average rating
+                    ]
+                })
+            ]
+        });
 
-${qrRecords}
+        // Enhanced helper functions for content generation
+        function generateObservationsContent(observations, ratingDistribution) {
+            const content = [];
 
-================================================================================
-                              TOP SERVICE REASONS
-================================================================================
+            // Section header
+            content.push(new Paragraph({
+                children: [new TextRun({ 
+                    text: 'KEY OBSERVATIONS:', 
+                    bold: true, 
+                    color: ORPP_COLORS.primary,
+                    size: 24
+                })],
+                spacing: { after: 300 }
+            }));
 
-${Object.entries(entries.reduce((acc, entry) => {
-    const reason = entry.reasonForVisit || 'Not Specified';
-    acc[reason] = (acc[reason] || 0) + 1;
-    return acc;
-}, {}))
-.sort((a, b) => b[1] - a[1])
-.slice(0, 10)
-.map(([reason, count], index) => `${index + 1}. ${reason}: ${count} visits`)
-.join('\n')}
+            if (observations.length === 0) {
+                content.push(new Paragraph({
+                    children: [new TextRun('• No specific observations recorded for this period.')],
+                    spacing: { after: 150 }
+                }));
+            } else {
+                observations.forEach(obs => {
+                    content.push(new Paragraph({
+                        children: [new TextRun({ 
+                            text: `• ${obs.detailedObservations || obs.observationText || 'No observation text'} `,
+                            color: ORPP_COLORS.dark
+                        }), new TextRun({ 
+                            text: `(Recorded on: ${obs.date})`,
+                            color: ORPP_COLORS.primary,
+                            italics: true
+                        })],
+                        spacing: { after: 150 }
+                    }));
+                });
+            }
 
-================================================================================
-                             OBSERVATIONS & RECOMMENDATIONS
-================================================================================
+            // Add automated observations based on ratings
+            const lowRatings = (ratingDistribution[1] || 0) + (ratingDistribution[2] || 0);
+            if (lowRatings > 0) {
+                content.push(new Paragraph({
+                    children: [new TextRun({ 
+                        text: `• ${lowRatings} customers rated services as poor or fair, indicating areas needing improvement.`,
+                        color: ORPP_COLORS.danger
+                    })],
+                    spacing: { after: 150 }
+                }));
+            }
 
-[Add observations and recommendations based on the data analysis]
+            if (ratingDistribution[5] > 0) {
+                content.push(new Paragraph({
+                    children: [new TextRun({ 
+                        text: `• ${ratingDistribution[5]} customers rated services as excellent, showing strong performance in certain areas.`,
+                        color: ORPP_COLORS.success
+                    })],
+                    spacing: { after: 150 }
+                }));
+            }
 
-================================================================================
-                                 CONCLUSION
-================================================================================
+            return content;
+        }
 
-This comprehensive report provides a detailed analysis of customer service 
-operations at the Office of the Registrar of Political Parties for the 
-specified period. The data demonstrates ${serviceRate >= 80 ? 'strong' : serviceRate >= 60 ? 'satisfactory' : 'areas for improvement in'} 
-service delivery performance.
+        function generateRecommendationsContent(recommendations, ratingDistribution, observations) {
+            const content = [];
 
----
-CONFIDENTIAL - OFFICE OF THE REGISTRAR OF POLITICAL PARTIES (ORPP)
-Report Classification: Internal Use Only
-Data Privacy: Sensitive customer data has been masked for privacy protection
-Generated by: ORPP Customer Service Management System v2.0
-================================================================================
-    `.trim();
+            // Section header
+            content.push(new Paragraph({
+                children: [new TextRun({ 
+                    text: 'RECOMMENDATIONS FOR IMPROVEMENT:', 
+                    bold: true, 
+                    color: ORPP_COLORS.primary,
+                    size: 24
+                })],
+                spacing: { after: 300 }
+            }));
 
-    // Create and download the report file
-    const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
+            // Add specific recommendations from the database as bullet points
+            if (recommendations.length === 0) {
+                content.push(new Paragraph({
+                    children: [new TextRun('• No specific recommendations recorded for this period.')],
+                    spacing: { after: 150 }
+                }));
+            } else {
+                recommendations.forEach(rec => {
+                    content.push(new Paragraph({
+                        children: [new TextRun({ 
+                            text: `• ${rec.recommendationText} `,
+                            color: ORPP_COLORS.dark
+                        }), new TextRun({ 
+                            text: `(Recorded on: ${rec.date})`,
+                            color: ORPP_COLORS.primary,
+                            italics: true
+                        })],
+                        spacing: { after: 150 }
+                    }));
+                });
+            }
+
+            const lowRatings = (ratingDistribution[1] || 0) + (ratingDistribution[2] || 0);
+
+            // Recommendations based on low ratings
+            if (lowRatings > 0) {
+                content.push(new Paragraph({
+                    children: [new TextRun({ 
+                        text: `• Focus on improving service areas that received low ratings (${lowRatings} customers rated 1-2/5). Conduct follow-up surveys to understand specific pain points.`,
+                        color: ORPP_COLORS.warning
+                    })],
+                    spacing: { after: 150 }
+                }));
+            }
+
+            if (ratingDistribution[1] > 0) {
+                content.push(new Paragraph({
+                    children: [new TextRun({ 
+                        text: `• Address critical issues reported by ${ratingDistribution[1]} customers who rated services as poor. Implement immediate corrective measures.`,
+                        color: ORPP_COLORS.danger
+                    })],
+                    spacing: { after: 150 }
+                }));
+            }
+
+            // Recommendations based on observations
+            if (observations.length > 0) {
+                content.push(new Paragraph({
+                    children: [new TextRun({ 
+                        text: '• Implement action plans based on recorded observations to address specific customer service challenges.',
+                        color: ORPP_COLORS.primary
+                    })],
+                    spacing: { after: 150 }
+                }));
+            }
+
+            // Standard recommendations
+            content.push(new Paragraph({
+                children: [new TextRun({ 
+                    text: '• Continue encouraging customers to provide feedback through service rating system for continuous improvement.',
+                    color: ORPP_COLORS.success
+                })],
+                spacing: { after: 150 }
+            }));
+
+            content.push(new Paragraph({
+                children: [new TextRun({ 
+                    text: '• Enhance staff training based on feedback patterns and common service challenges identified.',
+                    color: ORPP_COLORS.success
+                })],
+                spacing: { after: 150 }
+            }));
+
+            return content;
+        }
+
+        // Create enhanced footer with ORPP styling
+        const footer = new Footer({
+            children: [
+                new Paragraph({
+                    children: [
+                        new TextRun({
+                            text: "Page ",
+                            color: ORPP_COLORS.dark
+                        }),
+                        new TextRun({
+                            children: [PageNumber.CURRENT],
+                            color: ORPP_COLORS.primary,
+                            bold: true
+                        }),
+                        new TextRun({
+                            text: "    ",
+                        }),
+                        new TextRun({
+                            text: "ORPPKenya",
+                            color: ORPP_COLORS.primary,
+                            bold: true
+                        }),
+                        new TextRun({
+                            text: "    ",
+                        }),
+                        new TextRun({
+                            text: "www.orpp.or.ke",
+                            color: ORPP_COLORS.secondary
+                        }),
+                    ],
+                    alignment: AlignmentType.CENTER,
+                    border: {
+                        top: {
+                            style: BorderStyle.SINGLE,
+                            size: 2,
+                            color: ORPP_COLORS.primary
+                        }
+                    }
+                }),
+            ],
+        });
+
+        const doc = new Document({
+            sections: [{
+                properties: {
+                    title: "ORPP Customer Service Report",
+                },
+                footers: {
+                    default: footer,
+                },
+                children: [
+                    // COVER PAGE with enhanced ORPP styling
+                    new Paragraph({
+                        children: [new TextRun({ 
+                            text: 'OFFICE OF THE REGISTRAR OF POLITICAL PARTIES', 
+                            bold: true, 
+                            size: 24,
+                            color: ORPP_COLORS.primary
+                        })],
+                        alignment: AlignmentType.CENTER,
+                        spacing: { after: 300 }
+                    }),
+                    new Paragraph({
+                        children: [new TextRun({ 
+                            text: 'ORPP', 
+                            bold: true, 
+                            size: 32,
+                            color: ORPP_COLORS.primary
+                        })],
+                        alignment: AlignmentType.CENTER,
+                        spacing: { after: 200 }
+                    }),
+                    new Paragraph({
+                        children: [new TextRun({ 
+                            text: 'Strengthening Political Parties', 
+                            size: 18,
+                            color: ORPP_COLORS.secondary,
+                            italics: true
+                        })],
+                        alignment: AlignmentType.CENTER,
+                        spacing: { after: 500 }
+                    }),
+
+                    // Report title
+                    new Paragraph({
+                        children: [new TextRun({ 
+                            text: 'CUSTOMER SERVICE REPORT', 
+                            bold: true, 
+                            size: 28,
+                            color: ORPP_COLORS.primary
+                        })],
+                        alignment: AlignmentType.CENTER,
+                        spacing: { after: 500 }
+                    }),
+
+                    // Date with enhanced styling
+                    new Paragraph({
+                        children: [new TextRun({ 
+                            text: `PERIOD: ${formatDateForDisplay(startDate)} TO ${formatDateForDisplay(endDate)}`, 
+                            bold: true,
+                            size: 20,
+                            color: ORPP_COLORS.dark
+                        })],
+                        alignment: AlignmentType.CENTER,
+                        spacing: { after: 500 }
+                    }),
+
+                    // Compiled by section with better styling
+                    new Paragraph({
+                        children: [new TextRun({ 
+                            text: 'COMPILED BY:', 
+                            bold: true,
+                            color: ORPP_COLORS.primary,
+                            size: 18
+                        })],
+                        alignment: AlignmentType.CENTER,
+                        spacing: { after: 300 }
+                    }),
+                    new Paragraph({
+                        children: [new TextRun({
+                            text: 'Name    Date    Signature',
+                            bold: true,
+                            color: ORPP_COLORS.dark
+                        })],
+                        alignment: AlignmentType.CENTER,
+                        spacing: { after: 150 }
+                    }),
+                    new Paragraph({
+                        children: [new TextRun({
+                            text: 'Officer\'s Name ..............................',
+                            color: ORPP_COLORS.primary
+                        })],
+                        alignment: AlignmentType.CENTER,
+                        spacing: { after: 600 }
+                    }),
+
+                    // PAGE BREAK - Start new page for content
+                    new Paragraph({ children: [new PageBreak()] }),
+
+                    // 1.0 INTRODUCTION with enhanced styling
+                    new Paragraph({
+                        children: [new TextRun({ 
+                            text: '1.0: INTRODUCTION', 
+                            bold: true, 
+                            size: 20,
+                            color: ORPP_COLORS.primary
+                        })],
+                        heading: HeadingLevel.HEADING_1,
+                        spacing: { after: 300 }
+                    }),
+                    new Paragraph({
+                        children: [new TextRun({
+                            text: 'The Office of the Registrar of Political Parties (ORPP) values an institutionalized positive customer experience in undertaking all its processes. Through the customer service personnel, necessary customer service reports are developed and maintained as a way of managing customer records and data as well as meaningfully utilizing feedback received to improve service delivery.',
+                            color: ORPP_COLORS.dark
+                        })],
+                        spacing: { after: 400 }
+                    }),
+
+                    // 2.0 CUSTOMER DETAILS - Show ALL entries
+                    new Paragraph({
+                        children: [new TextRun({ 
+                            text: '2.0: CUSTOMER DETAILS', 
+                            bold: true, 
+                            size: 20,
+                            color: ORPP_COLORS.primary
+                        })],
+                        heading: HeadingLevel.HEADING_1,
+                        spacing: { before: 400, after: 300 }
+                    }),
+                    new Paragraph({
+                        children: [new TextRun({
+                            text: `In the period under review, details of the ${totalCustomers} customers seeking various services and served are as detailed in the table below:`,
+                            color: ORPP_COLORS.dark
+                        })],
+                        spacing: { after: 200 }
+                    }),
+
+                    // Customer table
+                    new Table({
+                        width: { size: 100, type: WidthType.PERCENTAGE },
+                        rows: customerTableRows,
+                        margins: {
+                            top: 100,
+                            bottom: 100,
+                            left: 100,
+                            right: 100
+                        }
+                    }),
+
+                    // Check if we need a page break before next section
+                    new Paragraph({ children: [new PageBreak()] }),
+
+                    // 3.0 SUMMARY with enhanced styling
+                    new Paragraph({
+                        children: [new TextRun({ 
+                            text: '3.0: SUMMARY OF CUSTOMERS ATTENDED', 
+                            bold: true, 
+                            size: 20,
+                            color: ORPP_COLORS.primary
+                        })],
+                        heading: HeadingLevel.HEADING_1,
+                        spacing: { after: 300 }
+                    }),
+                    new Paragraph({
+                        children: [new TextRun({
+                            text: `In the period under review, there were ${totalCustomers} customers served on one-on-one basis. Most of the services sought were related to: ${topServices}.`,
+                            color: ORPP_COLORS.dark
+                        })],
+                        spacing: { after: 200 }
+                    }),
+                    new Paragraph({
+                        children: [new TextRun({
+                            text: `Out of the ${totalCustomers} customers served, ${ratedCustomers} rated the quality of our services. This translates to ${ratingPercentage}% of the total customers served.`,
+                            color: ORPP_COLORS.dark
+                        })],
+                        spacing: { after: 200 }
+                    }),
+                    new Paragraph({
+                        children: [new TextRun({
+                            text: `The average service rating was ${averageRating} out of 5.`,
+                            color: ORPP_COLORS.primary,
+                            bold: true
+                        })],
+                        spacing: { after: 300 }
+                    }),
+                    ratingsTable,
+
+                    // QR Ratings Section
+                    new Paragraph({
+                        children: [new TextRun({ 
+                            text: 'QR CODE CUSTOMER FEEDBACK SUMMARY', 
+                            bold: true, 
+                            size: 20,
+                            color: ORPP_COLORS.secondary
+                        })],
+                        heading: HeadingLevel.HEADING_1,
+                        spacing: { before: 400, after: 300 }
+                    }),
+                    new Paragraph({
+                        children: [new TextRun({
+                            text: `Total QR Ratings Received: ${totalQrRatings}`,
+                            color: ORPP_COLORS.dark,
+                            bold: true
+                        })],
+                        spacing: { after: 200 }
+                    }),
+                    new Paragraph({
+                        children: [new TextRun({
+                            text: `Average QR Rating: ${qrAverageRating} out of 5`,
+                            color: ORPP_COLORS.secondary,
+                            bold: true
+                        })],
+                        spacing: { after: 300 }
+                    }),
+                    qrRatingsTable,
+
+                    // 4.0 OBSERVATIONS
+                    new Paragraph({
+                        children: [new TextRun({ 
+                            text: '4.0: OBSERVATIONS', 
+                            bold: true, 
+                            size: 20,
+                            color: ORPP_COLORS.primary
+                        })],
+                        heading: HeadingLevel.HEADING_1,
+                        spacing: { before: 400, after: 300 }
+                    }),
+                    ...generateObservationsContent(observations, ratingDistribution),
+
+                    // 5.0 RECOMMENDATIONS
+                    new Paragraph({
+                        children: [new TextRun({ 
+                            text: '5.0: RECOMMENDATIONS', 
+                            bold: true, 
+                            size: 20,
+                            color: ORPP_COLORS.primary
+                        })],
+                        heading: HeadingLevel.HEADING_1,
+                        spacing: { before: 400, after: 300 }
+                    }),
+                    ...generateRecommendationsContent(recommendations, ratingDistribution, observations),
+
+                    // 6.0 CONCLUSION with enhanced styling
+                    new Paragraph({
+                        children: [new TextRun({ 
+                            text: '6.0: CONCLUSION', 
+                            bold: true, 
+                            size: 20,
+                            color: ORPP_COLORS.primary
+                        })],
+                        heading: HeadingLevel.HEADING_1,
+                        spacing: { before: 400, after: 300 }
+                    }),
+                    new Paragraph({
+                        children: [new TextRun({
+                            text: 'The efforts through all the departments to institutionalize customer experience positively impacts ORPP\'s service delivery. The department encourages all the departments including the regional offices of the need to enhance their efforts aiming at a holistic and mainstreamed customer experience.',
+                            color: ORPP_COLORS.dark
+                        })]
+                    })
+                ]
+            }]
+        });
+
+        const blob = await Packer.toBlob(doc);
+        saveAs(blob, `ORPP_Customer_Service_Report_${startDate}_to_${endDate}.docx`);
+        console.log("✅ DOCX report generated successfully with all ratings");
+
+    } catch (error) {
+        console.error("❌ DOCX generation failed:", error);
+        // Fallback to CSV if DOCX fails
+        console.log("🔄 Attempting CSV fallback...");
+        generateCSVReport(entries, startDate, endDate);
+    }
+}
+
+// Make sure this function is available globally
+window.generateDOCXReport = generateDOCXReport;
+window.generateEnhancedDOCXReport = generateEnhancedDOCXReport;
+
+// Also make sure you have the saveAs function available
+function saveAs(blob, fileName) {
     const link = document.createElement('a');
-    link.href = url;
-    link.download = `ORPP_Customer_Service_Report_${startDate}_to_${endDate}_${new Date().getTime()}.txt`;
+    link.href = URL.createObjectURL(blob);
+    link.download = fileName;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    URL.revokeObjectURL(link.href);
 }
+    // ========== CORRECTED AI FUNCTIONALITY ==========
+
+    // Enhanced AI Report Generator with better error handling
+    class AIReportGenerator {
+        constructor() {
+            this.API_KEY = ''; // ⚠️ CONFIGURE SECURELY
+        }
+
+        async generateAIReport() {
+            const reportType = document.getElementById('aiReportType').value;
+            const timePeriod = document.getElementById('aiTimePeriod').value;
+            const audience = document.getElementById('aiAudience').value;
+            const focusAreas = document.getElementById('aiFocusAreas').value;
+
+            const reportOutput = document.getElementById('aiReportOutput');
+            const generateBtn = document.getElementById('generateAiReportBtn');
+
+            if (!generateBtn) return;
+
+            // Show loading state
+            reportOutput.innerHTML = this.createLoadingTemplate();
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<div class="spinner-border spinner-border-sm me-2"></div>Analyzing Data...';
+
+            try {
+                // Check if AI service is available
+                if (!this.API_KEY) {
+                    throw new Error('AI analysis service is currently unavailable. Please use standard reports.');
+                }
+
+                // 1. Gather data from Firestore
+                const comprehensiveData = await this.gatherComprehensiveData(timePeriod);
+                
+                // 2. Generate AI analysis
+                const aiAnalysis = await this.generateComprehensiveAnalysis(
+                    comprehensiveData, 
+                    reportType, 
+                    audience, 
+                    focusAreas
+                );
+                
+                // 3. Display the analysis
+                this.displayAIAnalysis(aiAnalysis, comprehensiveData.metrics);
+
+            } catch (error) {
+                console.error('AI report generation error:', error);
+                this.showError(error.message || 'AI analysis is temporarily unavailable. Please use standard reporting features.');
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = '<i class="bi bi-robot"></i> Generate AI Analysis Report';
+            }
+        }
+
+        async gatherComprehensiveData(timePeriod) {
+            const dateRange = this.calculateDateRange(timePeriod);
+            
+            // Get ALL data sources with date filtering
+            const [
+                customerEntries,
+                qrRatings,
+                observations,
+                recommendations
+            ] = await Promise.all([
+                this.getCustomerEntries(dateRange),
+                this.getQRRatings(dateRange),
+                this.getObservations(dateRange),
+                this.getRecommendations(dateRange)
+            ]);
+
+            // Calculate comprehensive metrics
+            const metrics = this.calculateComprehensiveMetrics(
+                customerEntries, 
+                qrRatings, 
+                observations, 
+                recommendations
+            );
+
+            // Analyze trends and patterns
+            const trends = this.analyzeTrends(customerEntries, qrRatings);
+            const insights = this.generateInitialInsights(metrics, trends, observations, recommendations);
+
+            return {
+                period: dateRange,
+                customerEntries,
+                qrRatings,
+                observations,
+                recommendations,
+                metrics,
+                trends,
+                insights
+            };
+        }
+
+        async getCustomerEntries(dateRange) {
+            let query = db.collection('customerEntries');
+            
+            if (dateRange.startDate) {
+                query = query.where('date', '>=', dateRange.startDate)
+                            .where('date', '<=', dateRange.endDate);
+            }
+            
+            const snapshot = await query.get();
+            return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        }
+
+        async getQRRatings(dateRange) {
+            let query = db.collection('customerRatings');
+            const snapshot = await query.get();
+            
+            return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+                .filter(rating => {
+                    if (!dateRange.startDate) return true;
+                    
+                    let ratingDate;
+                    if (rating.submittedAt && typeof rating.submittedAt.toDate === 'function') {
+                        ratingDate = rating.submittedAt.toDate().toISOString().split('T')[0];
+                    } else if (rating.submittedAt) {
+                        ratingDate = new Date(rating.submittedAt).toISOString().split('T')[0];
+                    } else {
+                        return false;
+                    }
+                    
+                    return ratingDate >= dateRange.startDate && ratingDate <= dateRange.endDate;
+                });
+        }
+
+        async getObservations(dateRange) {
+            let query = db.collection('observations');
+            const snapshot = await query.get();
+            
+            return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+                .filter(obs => {
+                    if (!dateRange.startDate) return true;
+                    return obs.date >= dateRange.startDate && obs.date <= dateRange.endDate;
+                });
+        }
+
+        async getRecommendations(dateRange) {
+            let query = db.collection('recommendations');
+            const snapshot = await query.get();
+            
+            return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+                .filter(rec => {
+                    if (!dateRange.startDate) return true;
+                    return rec.date >= dateRange.startDate && rec.date <= dateRange.endDate;
+                });
+        }
+
+        calculateComprehensiveMetrics(entries, qrRatings, observations, recommendations) {
+            // Basic metrics
+            const totalCustomers = entries.length;
+            const servedCustomers = entries.filter(e => e.status === 'Served').length;
+            const pendingCustomers = entries.filter(e => e.status === 'Pending').length;
+            const transferredCustomers = entries.filter(e => e.status === 'Transferred').length;
+
+            // Service time analysis
+            const serviceTimes = entries.filter(e => e.serviceTimeMinutes).map(e => e.serviceTimeMinutes);
+            const avgServiceTime = serviceTimes.length > 0 ? 
+                Math.round(serviceTimes.reduce((a, b) => a + b, 0) / serviceTimes.length) : 0;
+
+            // Ratings analysis
+            const serviceRatings = entries.filter(e => e.serviceRating).map(e => parseInt(e.serviceRating));
+            const qrRatingsValues = qrRatings.map(r => r.rating);
+            const allRatings = [...serviceRatings, ...qrRatingsValues];
+            
+            const avgRating = allRatings.length > 0 ? 
+                (allRatings.reduce((a, b) => a + b, 0) / allRatings.length).toFixed(1) : 0;
+
+            return {
+                totalCustomers,
+                servedCustomers,
+                pendingCustomers,
+                transferredCustomers,
+                serviceRate: totalCustomers > 0 ? Math.round((servedCustomers / totalCustomers) * 100) : 0,
+                avgServiceTime,
+                avgRating,
+                totalRatings: allRatings.length,
+                ratingDistribution: {
+                    excellent: allRatings.filter(r => r === 5).length,
+                    good: allRatings.filter(r => r === 4).length,
+                    fair: allRatings.filter(r => r === 2 || r === 3).length,
+                    poor: allRatings.filter(r => r === 1).length
+                },
+                observationsCount: observations.length,
+                recommendationsCount: recommendations.length,
+                qrResponseRate: servedCustomers > 0 ? Math.round((qrRatings.length / servedCustomers) * 100) : 0
+            };
+        }
+
+        analyzeTrends(entries, ratings) {
+            // Daily trends
+            const dailyTrends = entries.reduce((acc, entry) => {
+                const date = entry.date;
+                if (!acc[date]) {
+                    acc[date] = { total: 0, served: 0 };
+                }
+                acc[date].total++;
+                if (entry.status === 'Served') acc[date].served++;
+                return acc;
+            }, {});
+
+            return {
+                dailyTrends,
+                serviceVolume: Object.values(dailyTrends).map(day => day.total),
+                serviceEfficiency: Object.values(dailyTrends).map(day => 
+                    day.total > 0 ? Math.round((day.served / day.total) * 100) : 0
+                )
+            };
+        }
+
+        generateInitialInsights(metrics, trends, observations, recommendations) {
+            const insights = [];
+
+            // Performance insights
+            if (metrics.avgRating < 3.5) {
+                insights.push(`Service quality needs improvement (Average rating: ${metrics.avgRating}/5)`);
+            }
+            if (metrics.pendingCustomers > 10) {
+                insights.push(`Backlog of ${metrics.pendingCustomers} pending cases requires attention`);
+            }
+
+            return insights;
+        }
+
+        calculateDateRange(timePeriod) {
+            const today = new Date();
+            let startDate, endDate;
+
+            switch(timePeriod) {
+                case 'last_week':
+                    startDate = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+                    break;
+                case 'last_month':
+                    startDate = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+                    break;
+                case 'last_quarter':
+                    startDate = new Date(today.getTime() - 90 * 24 * 60 * 60 * 1000);
+                    break;
+                case 'custom':
+                    startDate = document.getElementById('aiStartDate').value;
+                    endDate = document.getElementById('aiEndDate').value;
+                    break;
+                default:
+                    startDate = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+            }
+
+            if (timePeriod !== 'custom') {
+                endDate = today.toISOString().split('T')[0];
+                startDate = startDate.toISOString().split('T')[0];
+            }
+
+            return { startDate, endDate };
+        }
+
+        async generateComprehensiveAnalysis(data, reportType, audience, focusAreas) {
+            // Check API key first
+            if (!this.API_KEY) {
+                throw new Error('AI analysis service is not configured. Please use standard reports.');
+            }
+
+            const prompt = this.createAnalysisPrompt(data, reportType, audience, focusAreas);
+            
+            try {
+                const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${this.API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: "gpt-3.5-turbo",
+                        messages: [
+                            {
+                                role: "system",
+                                content: `You are a senior government service analyst specializing in political party registration services in Kenya. 
+                                Provide comprehensive, data-driven analysis with actionable recommendations. Be specific, practical, and focus on 
+                                measurable improvements. Consider the cultural and operational context of Kenyan government services.`
+                            },
+                            {
+                                role: "user",
+                                content: prompt
+                            }
+                        ],
+                        max_tokens: 3000,
+                        temperature: 0.7
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    if (response.status === 429) {
+                        throw new Error('AI analysis quota exceeded. Please try again later or use standard reports.');
+                    } else if (response.status === 401) {
+                        throw new Error('AI service not authorized. Please contact administrator.');
+                    } else {
+                        throw new Error(`Analysis service error: ${errorData.error?.message || response.statusText}`);
+                    }
+                }
+
+                const result = await response.json();
+                return result.choices[0].message.content;
+            } catch (error) {
+                if (error.message.includes('quota') || error.message.includes('authorized')) {
+                    throw error;
+                }
+                throw new Error('AI service temporarily unavailable. Please use standard reporting.');
+            }
+        }
+
+        createAnalysisPrompt(data, reportType, audience, focusAreas) {
+            const { period, metrics, trends, insights, observations, recommendations, qrRatings } = data;
+
+            return `
+ANALYSIS REQUEST:
+- Report Type: ${reportType}
+- Audience: ${audience}
+- Focus Areas: ${focusAreas || 'Comprehensive analysis'}
+- Period: ${period.startDate} to ${period.endDate}
+
+EXECUTIVE SUMMARY DATA:
+• Total Customer Visits: ${metrics.totalCustomers}
+• Successfully Served: ${metrics.servedCustomers} (${metrics.serviceRate}% service rate)
+• Average Service Time: ${metrics.avgServiceTime} minutes
+• Average Customer Rating: ${metrics.avgRating}/5
+• Pending Cases: ${metrics.pendingCustomers}
+
+CUSTOMER FEEDBACK ANALYSIS:
+• Total Ratings: ${metrics.totalRatings}
+• Rating Distribution: 
+  - Excellent (5): ${metrics.ratingDistribution.excellent}
+  - Good (4): ${metrics.ratingDistribution.good} 
+  - Fair (2-3): ${metrics.ratingDistribution.fair}
+  - Poor (1): ${metrics.ratingDistribution.poor}
+• QR Response Rate: ${metrics.qrResponseRate}%
+
+OPERATIONAL METRICS:
+• Service Completion Rate: ${metrics.serviceRate}%
+
+QUALITATIVE DATA:
+• Observations Recorded: ${observations.length}
+• Recommendations Made: ${recommendations.length}
+• Key Insights: ${insights.join('; ')}
+
+SAMPLE CUSTOMER COMMENTS:
+${qrRatings
+    .filter(r => r.comment)
+    .slice(0, 5)
+    .map(r => `• ${r.rating}/5: "${r.comment}"`)
+    .join('\n')}
+
+ANALYSIS REQUIREMENTS:
+Please provide a comprehensive analysis that includes:
+
+1. EXECUTIVE SUMMARY: Key findings and overall performance assessment
+2. SERVICE PERFORMANCE: Detailed analysis of operational metrics
+3. CUSTOMER EXPERIENCE: Insights from ratings and feedback
+4. STRENGTHS & WEAKNESSES: Balanced assessment
+5. ACTIONABLE RECOMMENDATIONS: Specific, measurable improvements
+6. STRATEGIC PRIORITIES: Focus areas for next period
+
+Focus on practical, data-driven insights that can directly inform decision-making at the Office of the Registrar of Political Parties. Consider the specific context of political party registration services in Kenya.
+`;
+        }
+
+        displayAIAnalysis(analysis, metrics) {
+            const reportOutput = document.getElementById('aiReportOutput');
+            
+            reportOutput.innerHTML = `
+                <div class="card border-success">
+                    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0"><i class="bi bi-robot"></i> AI-Powered Comprehensive Analysis</h6>
+                        <span class="badge bg-light text-success">Generated ${new Date().toLocaleString()}</span>
+                    </div>
+                    <div class="card-body">
+                        <!-- Quick Stats Summary -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-3 text-center">
+                                <div class="card bg-light">
+                                    <div class="card-body py-2">
+                                        <h6 class="card-title mb-0">Service Rate</h6>
+                                        <h4 class="mb-0 text-success">${metrics.serviceRate}%</h4>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 text-center">
+                                <div class="card bg-light">
+                                    <div class="card-body py-2">
+                                        <h6 class="card-title mb-0">Avg Rating</h6>
+                                        <h4 class="mb-0 text-warning">${metrics.avgRating}/5</h4>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 text-center">
+                                <div class="card bg-light">
+                                    <div class="card-body py-2">
+                                        <h6 class="card-title mb-0">Avg Time</h6>
+                                        <h4 class="mb-0 text-info">${metrics.avgServiceTime}m</h4>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 text-center">
+                                <div class="card bg-light">
+                                    <div class="card-body py-2">
+                                        <h6 class="card-title mb-0">Feedback</h6>
+                                        <h4 class="mb-0 text-primary">${metrics.totalRatings}</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- AI Analysis Content -->
+                        <div class="ai-analysis-content" style="white-space: pre-wrap; line-height: 1.6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 0.95rem;">
+                            ${analysis}
+                        </div>
+                        
+                        <!-- Action Buttons -->
+                        <div class="mt-4 border-top pt-3">
+                            <button class="btn btn-success" onclick="aiReportGenerator.downloadAnalysis()">
+                                <i class="bi bi-download"></i> Download Full Report
+                            </button>
+                            <button class="btn btn-outline-secondary ms-2" onclick="aiReportGenerator.generateAIReport()">
+                                <i class="bi bi-arrow-clockwise"></i> Regenerate Analysis
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        createLoadingTemplate() {
+            return `
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <div class="spinner-border text-success mb-3" style="width: 3rem; height: 3rem;"></div>
+                        <h5 class="text-success">Analyzing Customer Data</h5>
+                        <p class="text-muted">Processing customer entries, ratings, and service metrics...</p>
+                        <div class="progress mb-3">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: 100%"></div>
+                        </div>
+                        <small class="text-muted">Generating comprehensive analysis based on your data</small>
+                    </div>
+                </div>
+            `;
+        }
+
+        showError(message) {
+            const reportOutput = document.getElementById('aiReportOutput');
+            reportOutput.innerHTML = `
+                <div class="alert alert-warning">
+                    <h6><i class="bi bi-exclamation-triangle-fill"></i> Analysis Unavailable</h6>
+                    <p class="mb-2">${message}</p>
+                    <div class="mt-2">
+                        <strong>Alternative Options:</strong>
+                        <ul class="mb-0">
+                            <li>Use the <strong>Generate Report</strong> section below for standard reports</li>
+                            <li>Check the <strong>Analytics</strong> section for charts and metrics</li>
+                            <li>Review <strong>Customer Entries</strong> for detailed records</li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+        }
+
+        downloadAnalysis() {
+            const analysisContent = document.querySelector('.ai-analysis-content')?.textContent;
+            if (!analysisContent) return;
+
+            const blob = new Blob([analysisContent], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `ORPP_AI_Analysis_${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+    }
+
+    // Initialize AI Report Generator
+    const aiReportGenerator = new AIReportGenerator();
+
+    // AI Writing Assistant Functions
+    let aiWritingModal = null;
+    let currentAiTarget = '';
+
+    // Initialize AI Writing Modal
+    function initializeAiWritingModal() {
+        aiWritingModal = new bootstrap.Modal(document.getElementById('aiWritingModal'));
+    }
+
+    // Robust fallback content generator when AI fails
+    function generateFallbackContent(writingType, tone, keyPoints, context) {
+        const timestamp = new Date().toLocaleString();
+        
+        // Safely handle undefined parameters
+        const safeKeyPoints = keyPoints || 'General operations and customer service activities';
+        const safeContext = context || 'Standard administrative procedures';
+        
+        const templates = {
+            'observations': `Daily Operations Observations - ${timestamp}
+            
+Key Activities Noted:
+• ${safeKeyPoints.split(',').slice(0, 5).join('\n• ')}
+
+Operational Context:
+${safeContext}
+
+General Assessment:
+Service delivery proceeded according to standard operating procedures. All systems functioned within expected parameters.
+
+Notable Points:
+- Customer interactions maintained professional standards
+- Administrative processes followed established protocols
+- Documentation and record-keeping completed as required`,
+
+            'recommendations': `Service Recommendations - ${timestamp}
+
+Based on: ${safeKeyPoints}
+
+Context: ${safeContext}
+
+Proposed Actions:
+1. Continue monitoring service quality metrics
+2. Maintain current operational standards
+3. Address any identified areas for improvement
+4. Ensure staff adherence to established procedures
+5. Review customer feedback for enhancement opportunities`,
+
+            'summary': `Daily Operations Summary - ${timestamp}
+
+Overview:
+${safeKeyPoints}
+
+Operational Context:
+${safeContext}
+
+Key Accomplishments:
+- Customer service delivery maintained
+- Administrative tasks completed
+- System operations stable
+- Staff performance consistent
+
+Next Steps:
+- Continue current operational patterns
+- Monitor for improvement opportunities
+- Maintain service quality standards`,
+
+            'followup': `Action Items & Follow-up - ${timestamp}
+
+Items Requiring Attention:
+• ${safeKeyPoints.split(',').slice(0, 3).join('\n• ')}
+
+Context: ${safeContext}
+
+Priority Actions:
+1. Review and address pending matters
+2. Schedule necessary follow-ups
+3. Coordinate with relevant departments
+4. Document outcomes and resolutions
+5. Update relevant stakeholders`
+        };
+
+        return templates[writingType.toLowerCase()] || 
+               `Professional ${writingType} - ${timestamp}\n\nBased on: ${safeKeyPoints}\n\nContext: ${safeContext}\n\nGenerated content for administrative purposes.`;
+    }
+
+    // Enhanced AI content generation with robust fallback
+    async function generateAiContent(writingType, tone, keyPoints, context) {
+        const API_KEY = ''; // ⚠️ CONFIGURE SECURELY
+        
+        // Validate inputs
+        if (!keyPoints) {
+            throw new Error('Key points are required for AI generation.');
+        }
+
+        // Check if API is properly configured
+        if (!API_KEY) {
+            return generateFallbackContent(writingType, tone, keyPoints, context);
+        }
+
+        // Use correct model names
+        const model = "gpt-3.5-turbo";
+        
+        try {
+            const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_KEY}`
+                },
+                body: JSON.stringify({
+                    model: model,
+                    messages: [
+                        {
+                            role: "system",
+                            content: `You are a professional administrative assistant for the Office of the Registrar of Political Parties in Kenya. 
+                            Write ${writingType} in a ${tone} tone. Focus on customer service, political party registration, and government administration.
+                            Be concise, professional, and provide actionable insights. Keep response under 500 words.`
+                        },
+                        {
+                            role: "user", 
+                            content: `Key points: ${keyPoints || 'No specific points provided'}. 
+                            Additional context: ${context || 'No additional context'}. 
+                            Please generate professional ${writingType} based on this information for our daily administrative report.`
+                        }
+                    ],
+                    max_tokens: 800,
+                    temperature: 0.7
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error('AI service temporarily unavailable');
+            }
+            
+            const data = await response.json();
+            return data.choices[0].message.content;
+            
+        } catch (error) {
+            // Provide robust fallback content
+            return generateFallbackContent(writingType, tone, keyPoints, context);
+        }
+    }
+
+    // Enhanced AI Writing Assistant with better error handling
+    async function generateAiAssistantContent() {
+        const writingType = document.getElementById('aiWritingType').value;
+        const tone = document.getElementById('aiTone').value;
+        const keyPoints = document.getElementById('aiKeyPoints').value;
+        const context = document.getElementById('aiContext').value;
+        
+        // Validate inputs
+        if (!keyPoints || !keyPoints.trim()) {
+            showAiError('Please provide some key points for the AI to work with.');
+            return;
+        }
+        
+        // Show loading state
+        document.getElementById('aiLoading').classList.remove('d-none');
+        document.getElementById('aiError').classList.add('d-none');
+        document.getElementById('aiPreviewSection').classList.add('d-none');
+        
+        try {
+            // Call AI API with validated parameters
+            const aiContent = await generateAiContent(writingType, tone, keyPoints, context);
+            
+            // Display generated content
+            document.getElementById('aiPreview').textContent = aiContent;
+            document.getElementById('aiPreviewSection').classList.remove('d-none');
+            document.getElementById('aiLoading').classList.add('d-none');
+            
+        } catch (error) {
+            console.error('AI generation error:', error);
+            showAiError('Content generation failed. Please write manually or try again.');
+            document.getElementById('aiLoading').classList.add('d-none');
+        }
+    }
+
+    // Open AI Writer with specific target
+    function openAiWriter(target) {
+        currentAiTarget = target;
+        document.getElementById('aiWritingType').value = target;
+        
+        // Pre-fill key points with relevant data
+        const todayData = getTodaySummaryData();
+        document.getElementById('aiKeyPoints').value = todayData;
+        
+        // Reset UI state
+        document.getElementById('aiPreviewSection').classList.add('d-none');
+        document.getElementById('aiError').classList.add('d-none');
+        document.getElementById('aiLoading').classList.add('d-none');
+        
+        aiWritingModal.show();
+    }
+
+    // Get today's summary data for AI context
+    function getTodaySummaryData() {
+        const today = new Date().toISOString().split('T')[0];
+        const totalCustomers = document.getElementById('obsTotalCustomers').value || '0';
+        const mood = document.getElementById('obsMood').value || 'Not specified';
+        
+        return `Date: ${today}, Total Customers: ${totalCustomers}, General Mood: ${mood}`;
+    }
+
+    // Apply AI content to the target field
+    function applyAiContent() {
+        const aiContent = document.getElementById('aiPreview').textContent;
+        
+        switch(currentAiTarget) {
+            case 'observations':
+                document.getElementById('obsDetails').value = aiContent;
+                break;
+            case 'recommendations':
+                document.getElementById('obsRecommendations').value = aiContent;
+                break;
+            case 'summary':
+                document.getElementById('obsDetails').value = aiContent;
+                break;
+            case 'followup':
+                document.getElementById('obsActionItems').value = aiContent;
+                break;
+        }
+        
+        aiWritingModal.hide();
+        showAiSuccess('AI content applied successfully!');
+    }
+
+    // Show AI error message
+    function showAiError(message) {
+        const errorElement = document.getElementById('aiError');
+        errorElement.textContent = message;
+        errorElement.classList.remove('d-none');
+    }
+
+    // Show AI success message
+    function showAiSuccess(message) {
+        // Create a temporary success message
+        const originalBtn = document.querySelector(`[onclick="openAiWriter('${currentAiTarget}")]`);
+        if (originalBtn) {
+            const originalText = originalBtn.innerHTML;
+            originalBtn.innerHTML = `<i class="bi bi-check-circle"></i> ${message}`;
+            originalBtn.classList.remove('btn-outline-primary');
+            originalBtn.classList.add('btn-success');
+            
+            setTimeout(() => {
+                originalBtn.innerHTML = originalText;
+                originalBtn.classList.remove('btn-success');
+                originalBtn.classList.add('btn-outline-primary');
+            }, 3000);
+        }
+    }
 
     // Helper function to get rating text
     function getRatingText(rating) {
@@ -4161,6 +5640,388 @@ Generated by: ORPP Customer Service Management System v2.0
         console.log('Service Worker registration failed:', error);
       });
     }
+
+        // ========== AI WRITING ASSISTANT FUNCTIONS ==========
+// let aiWritingModal = null;
+// let currentAiTarget = '';
+
+// // Initialize AI Writing Modal
+// function initializeAiWritingModal() {
+//     aiWritingModal = new bootstrap.Modal(document.getElementById('aiWritingModal'));
+// }
+
+// // Open AI Writer with specific target
+// function openAiWriter(target) {
+//     currentAiTarget = target;
+//     document.getElementById('aiWritingType').value = target;
+    
+//     // Pre-fill key points with relevant data
+//     const todayData = getTodaySummaryData();
+//     document.getElementById('aiKeyPoints').value = todayData;
+    
+//     // Reset UI state
+//     document.getElementById('aiPreviewSection').classList.add('d-none');
+//     document.getElementById('aiError').classList.add('d-none');
+//     document.getElementById('aiLoading').classList.add('d-none');
+    
+//     aiWritingModal.show();
+// }
+
+// // Get today's summary data for AI context
+// function getTodaySummaryData() {
+//     const today = new Date().toISOString().split('T')[0];
+//     const totalCustomers = document.getElementById('obsTotalCustomers').value || '0';
+//     const mood = document.getElementById('obsMood').value || 'Not specified';
+    
+//     return `Date: ${today}, Total Customers: ${totalCustomers}, General Mood: ${mood}`;
+// }
+
+// // Generate AI Content
+// async function generateAiContent() {
+//     const writingType = document.getElementById('aiWritingType').value;
+//     const tone = document.getElementById('aiTone').value;
+//     const keyPoints = document.getElementById('aiKeyPoints').value;
+//     const context = document.getElementById('aiContext').value;
+    
+//     if (!keyPoints.trim()) {
+//         showAiError('Please provide some key points for the AI to work with.');
+//         return;
+//     }
+    
+//     // Show loading state
+//     document.getElementById('aiLoading').classList.remove('d-none');
+//     document.getElementById('aiError').classList.add('d-none');
+//     document.getElementById('aiPreviewSection').classList.add('d-none');
+    
+//     try {
+//         // Call AI API
+//         const aiContent = await callAiApi(writingType, tone, keyPoints, context);
+        
+//         // Display generated content
+//         document.getElementById('aiPreview').textContent = aiContent;
+//         document.getElementById('aiPreviewSection').classList.remove('d-none');
+//         document.getElementById('aiLoading').classList.add('d-none');
+        
+//     } catch (error) {
+//         console.error('AI generation error:', error);
+//         showAiError('Failed to generate content. Please try again or write manually.');
+//         document.getElementById('aiLoading').classList.add('d-none');
+//     }
+// }
+
+// ========== AI API IMPLEMENTATIONS ==========
+
+// Option 1: OpenAI GPT (Corrected)
+async function callAiApi(writingType, tone, keyPoints, context) {
+    const API_KEY = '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'; // ⬅️ REPLACE WITH YOUR ACTUAL KEY
+    
+    // Validate API key
+    if (!API_KEY || API_KEY === 'Your-API-Key') {
+        throw new Error('OpenAI API key not configured. Please add your API key.');
+    }
+
+    // Use correct model names - gpt-4 requires specific access, fallback to gpt-3.5-turbo
+    const model = "gpt-3.5-turbo"; // Default to widely available model
+    // Alternative models you can try:
+    // "gpt-4" - if you have access
+    // "gpt-4-turbo-preview" - newer GPT-4 version
+    // "gpt-3.5-turbo-0125" - specific GPT-3.5 version
+    
+    try {
+        const response = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_KEY}`
+            },
+            body: JSON.stringify({
+                model: model,
+                messages: [
+                    {
+                        role: "system",
+                        content: `You are a professional administrative assistant for the Office of the Registrar of Political Parties in Kenya. 
+                        Write ${writingType} in a ${tone} tone. Focus on customer service, political party registration, and government administration.
+                        Be concise, professional, and provide actionable insights. Keep response under 500 words.`
+                    },
+                    {
+                        role: "user", 
+                        content: `Key points: ${keyPoints}. Additional context: ${context}. 
+                        Please generate professional ${writingType} based on this information for our daily administrative report.`
+                    }
+                ],
+                max_tokens: 800, // Reduced for cost control
+                temperature: 0.7
+            })
+        });
+        
+        if (!response.ok) {
+            const errorText = await response.text();
+            let errorMessage = `OpenAI API error: ${response.status}`;
+            
+            try {
+                const errorData = JSON.parse(errorText);
+                errorMessage += ` - ${errorData.error?.message || errorData.error?.type || response.statusText}`;
+                
+                // Provide specific guidance for common errors
+                if (response.status === 404) {
+                    errorMessage += `. Model '${model}' may not be available. Try 'gpt-3.5-turbo' instead.`;
+                } else if (response.status === 401) {
+                    errorMessage += '. Invalid API key. Please check your OpenAI API key.';
+                } else if (response.status === 429) {
+                    errorMessage += '. Rate limit exceeded. Please try again later.';
+                }
+            } catch (e) {
+                errorMessage += ` - ${response.statusText}`;
+            }
+            
+            throw new Error(errorMessage);
+        }
+        
+        const data = await response.json();
+        return data.choices[0].message.content;
+        
+    } catch (error) {
+        if (error.name === 'TypeError' && error.message.includes('fetch')) {
+            throw new Error('Network error: Unable to connect to OpenAI API. Check your internet connection.');
+        }
+        throw error;
+    }
+}
+
+// Enhanced AI content generation with fallback
+async function generateAiContent(writingType, tone, keyPoints, context) {
+    try {
+        return await callAiApi(writingType, tone, keyPoints, context);
+    } catch (error) {
+        console.error('AI generation error:', error);
+        
+        // Provide fallback content based on writing type
+        return generateFallbackContent(writingType, tone, keyPoints, context);
+    }
+}
+
+// Fallback content generator when AI fails
+function generateFallbackContent(writingType, tone, keyPoints, context) {
+    const timestamp = new Date().toLocaleString();
+    
+    const templates = {
+        'daily report': `Daily Operations Report - ${timestamp}
+        
+Key Activities:
+• ${keyPoints.split(',').join('\n• ')}
+
+Context: ${context}
+
+Status: All systems operational. Customer service activities proceeding as scheduled.
+
+Recommendations:
+1. Continue monitoring service delivery metrics
+2. Address any pending customer inquiries
+3. Prepare for upcoming political party registration deadlines`,
+
+        'email response': `Subject: Regarding Your Inquiry - Office of the Registrar of Political Parties
+
+Dear Sir/Madam,
+
+Thank you for your inquiry regarding: ${keyPoints}
+
+${context}
+
+We appreciate your engagement with our office and will address your matter promptly.
+
+Yours faithfully,
+Office of the Registrar of Political Parties
+${timestamp}`,
+
+        'analysis': `Operational Analysis - ${timestamp}
+
+Key Points Analyzed:
+${keyPoints}
+
+Contextual Overview:
+${context}
+
+Assessment:
+The current operational metrics indicate standard performance levels. Recommended focus areas include customer service enhancement and process optimization.
+
+Next Steps:
+- Review customer feedback
+- Implement service improvements
+- Monitor political party compliance`
+    };
+
+    return templates[writingType.toLowerCase()] || 
+           `Professional ${writingType} - ${timestamp}\n\nBased on: ${keyPoints}\n\nContext: ${context}\n\nGenerated content for administrative purposes.`;
+}
+
+// Apply AI content to the target field
+function applyAiContent() {
+    const aiContent = document.getElementById('aiPreview').textContent;
+    
+    switch(currentAiTarget) {
+        case 'observations':
+            document.getElementById('obsDetails').value = aiContent;
+            break;
+        case 'recommendations':
+            document.getElementById('obsRecommendations').value = aiContent;
+            break;
+        case 'summary':
+            document.getElementById('obsDetails').value = aiContent;
+            break;
+        case 'followup':
+            document.getElementById('obsActionItems').value = aiContent;
+            break;
+    }
+    
+    aiWritingModal.hide();
+    showAiSuccess('AI content applied successfully!');
+}
+
+// Show AI error message
+function showAiError(message) {
+    const errorElement = document.getElementById('aiError');
+    errorElement.textContent = message;
+    errorElement.classList.remove('d-none');
+}
+
+// Show AI success message
+function showAiSuccess(message) {
+    const successElement = document.createElement('div');
+    successElement.className = 'ai-success';
+    successElement.textContent = message;
+    
+    const modalBody = document.querySelector('#observationsModal .modal-body');
+    modalBody.insertBefore(successElement, modalBody.firstChild);
+    
+    setTimeout(() => {
+        successElement.remove();
+    }, 3000);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // YOUR EXISTING INITIALIZATION CODE...
+    
+    // ADD THESE AI INITIALIZATIONS:
+    initializeAiWritingModal();
+    
+    document.getElementById('generateAiContent')?.addEventListener('click', function(e) {
+        e.preventDefault();
+        generateAiAssistantContent().catch(error => {
+            console.error('AI content generation failed:', error);
+            showAiError('Content generation failed. Please write manually.');
+        });
+    });
+
+    document.getElementById('applyAiContent')?.addEventListener('click', applyAiContent);
+    
+    document.getElementById('regenerateAiContent')?.addEventListener('click', function(e) {
+        e.preventDefault();
+        generateAiAssistantContent().catch(error => {
+            console.error('AI content generation failed:', error);
+            showAiError('Content generation failed. Please write manually.');
+        });
+    });
+
+    document.getElementById('generateAiReportBtn')?.addEventListener('click', function(e) {
+        e.preventDefault();
+        aiReportGenerator.generateAIReport().catch(error => {
+            console.error('AI report generation failed:', error);
+        });
+    });
+
+    document.getElementById('aiTimePeriod')?.addEventListener('change', function() {
+        const customRange = document.getElementById('customDateRange');
+        if (this.value === 'custom') {
+            customRange.classList.remove('d-none');
+        } else {
+            customRange.classList.add('d-none');
+        }
+    });
+});
+// ========== END AI WRITING ASSISTANT FUNCTIONS ==========
 </script>
+
+<!-- AI Writing Assistant Modal -->
+<div class="modal fade" id="aiWritingModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-robot"></i> AI Writing Assistant</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="ai-assistant">
+          <div class="ai-controls">
+            <div class="ai-control-group">
+              <label class="form-label">Writing Type</label>
+              <select class="form-select" id="aiWritingType">
+                <option value="observations">Observations</option>
+                <option value="recommendations">Recommendations</option>
+                <option value="summary">Daily Summary</option>
+                <option value="followup">Follow-up Actions</option>
+              </select>
+            </div>
+            <div class="ai-control-group">
+              <label class="form-label">Tone</label>
+              <select class="form-select" id="aiTone">
+                <option value="professional">Professional</option>
+                <option value="formal">Formal</option>
+                <option value="direct">Direct</option>
+                <option value="constructive">Constructive</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label">Key Points to Include</label>
+            <textarea class="form-control" id="aiKeyPoints" rows="3" 
+                      placeholder="Enter key points, data, or specific issues you want the AI to focus on..."></textarea>
+            <div class="ai-prompt-examples">
+              <small>Examples:</small>
+              <ul>
+                <li>"High customer volume today, system was slow, positive feedback on staff helpfulness"</li>
+                <li>"Need improvement in wait times, customers complained about documentation requirements"</li>
+                <li>"Highlight successful service cases and areas needing training"</li>
+              </ul>
+            </div>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label">Additional Context (Optional)</label>
+            <textarea class="form-control" id="aiContext" rows="2" 
+                      placeholder="Any additional context or specific requirements..."></textarea>
+          </div>
+          
+          <button class="btn btn-primary" id="generateAiContent">
+            <i class="bi bi-magic"></i> Generate Content
+          </button>
+          
+          <div id="aiLoading" class="ai-loading d-none">
+            <div class="spinner-border spinner-border-sm me-2"></div>
+            <span>AI is generating your content...</span>
+          </div>
+          
+          <div id="aiError" class="ai-error d-none"></div>
+          
+          <div id="aiPreviewSection" class="d-none">
+            <label class="form-label">AI-Generated Content Preview</label>
+            <div class="ai-preview" id="aiPreview"></div>
+            <div class="ai-actions">
+              <button class="btn btn-success" id="applyAiContent">
+                <i class="bi bi-check-lg"></i> Apply to Form
+              </button>
+              <button class="btn btn-outline-secondary" id="regenerateAiContent">
+                <i class="bi bi-arrow-clockwise"></i> Regenerate
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
 </body>
 </html>
