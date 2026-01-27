@@ -1,18 +1,79 @@
 {
-  "hosting": {
-    "public": ".",
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**"
-    ],
-    "rewrites": [
-      {
-        "source": "/",
-        "destination": "/index.html"
-      }
-    ]
-  },
+  "hosting": [
+    {
+      "target": "main",
+      "public": ".",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**",
+        "functions/**"
+      ],
+      "rewrites": [
+        {
+          "source": "/",
+          "destination": "/dashboard.html"
+        },
+        {
+          "source": "/index.html",
+          "destination": "/dashboard.html"
+        },
+        {
+          "source": "/admin.html",
+          "destination": "/dashboard.html"
+        },
+        {
+          "source": "/officer.html",
+          "destination": "/dashboard.html"
+        },
+        {
+          "source": "/developer.html",
+          "destination": "/dashboard.html"
+        },
+        {
+          "source": "**",
+          "destination": "/dashboard.html"
+        }
+      ]
+    },
+    {
+      "target": "unified",
+      "public": ".",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**",
+        "functions/**"
+      ],
+      "rewrites": [
+        {
+          "source": "/",
+          "destination": "/dashboard.html"
+        },
+        {
+          "source": "/index.html",
+          "destination": "/dashboard.html"
+        },
+        {
+          "source": "/admin.html",
+          "destination": "/dashboard.html"
+        },
+        {
+          "source": "/officer.html",
+          "destination": "/dashboard.html"
+        },
+        {
+          "source": "/developer.html",
+          "destination": "/dashboard.html"
+        },
+        {
+          "source": "**",
+          "destination": "/dashboard.html"
+        }
+      ]
+    }
+  ],
+
   "functions": [
     {
       "source": "functions",

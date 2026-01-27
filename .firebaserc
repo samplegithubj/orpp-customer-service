@@ -1,5 +1,18 @@
 {
   "projects": {
     "default": "orpp-customer-service"
-  }
+  },
+  "targets": {
+    "orpp-customer-service": {
+      "hosting": {
+        "main": [
+          "orpp-customer-service"
+        ],
+        "unified": [
+          "orpp-unified"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }

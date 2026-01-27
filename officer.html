@@ -407,6 +407,17 @@
       text-align: center;
       margin-top: 15px;
     }
+
+    /* FIX: Real-time notification styles */
+    .realtime-pulse {
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
   </style>
 </head>
 <body>
@@ -588,6 +599,16 @@
               <label for="searchAssignments" class="form-label">Search</label>
               <input type="text" class="form-control" id="searchAssignments" placeholder="Search by name, ticket, ID...">
             </div>
+          </div>
+          
+          <!-- Real-time Status Indicator -->
+          <div id="realtimeStatus" class="alert alert-info d-none mb-3">
+            <i class="bi bi-broadcast me-2 realtime-pulse"></i>
+            <span id="realtimeMessage">Real-time updates enabled</span>
+            <span class="badge bg-success ms-2" id="newAssignmentsCount">0 new</span>
+            <button type="button" class="btn btn-sm btn-outline-light ms-2" onclick="clearNewAssignments()">
+              Clear
+            </button>
           </div>
           
           <div id="assignmentsContainer" class="officer-assignments">
@@ -979,7 +1000,12 @@
     let isTimerPaused = false;
     let currentVisitType = 'Individual';
 
-    // Department Officers Mapping - Same as in index.html
+    // NEW: Real-time listener variables
+    let realtimeUnsubscribe = null;
+    let newAssignmentsCount = 0;
+    let lastAssignmentIds = new Set(); // Track previously seen assignments
+
+    // Department Officers Mapping
     const departmentOfficers = {
       // HQ Departments
       'ICT': ['Bryan Alphayo Odhiambo', 'Josephat Palanga Nyongesa', 'Lenard Kibet Rotich', 'Robert Gakuo Waithaka'],
@@ -1000,7 +1026,7 @@
       'Supply Chain Management': ['Boniface Makumi Mwololo', 'Christine Makena Kithinji', 'Esther Nyathira Kiarie', 'Netty Amondi Ombuoro', 'Eunice Wahu Njoroge'],
       'Assistant Registrar of Political Parties': ['Ali Abdullahi Surraw', 'Agatha Wanjiku Wahome', 'Florene Tabu Birya'],
       'Registrar of Political Parties': ['John Cox Lorionokou'],
-      // Regional Offices - Field Services Coordination
+      // Regional Offices
       'Mombasa': ['Chinyavu Tom Kadenge', 'Joseph Kitsango Raya', 'Susane Shighadi Mwaingo'],
       'Machakos': ['Janet Hope Nandwa', 'Lucia Nduki Kilonzo'],
       'Isiolo': ['Gullied Isaack Mohamed', 'Hassan Abdisalan Mohammed'],
@@ -1015,16 +1041,201 @@
       'Bungoma': ['Willy Kipkorir Sigei', 'Adannoor Ibrahim Abdullahi']
     };
 
-    // NEW FUNCTION: Update transfer officers dropdown based on selected department
+    // NEW FUNCTION: Setup real-time listener for assignments - FIXED counter
+    function setupRealtimeListener() {
+      if (realtimeUnsubscribe) {
+        realtimeUnsubscribe();
+      }
+      
+      const officerEmail = sessionStorage.getItem('officerEmail');
+      const officerDepartment = sessionStorage.getItem('officerDepartment');
+      const officerRegion = sessionStorage.getItem('officerRegion');
+      
+      // Show real-time indicator
+      const realtimeStatus = document.getElementById('realtimeStatus');
+      if (realtimeStatus) realtimeStatus.classList.remove('d-none');
+      
+      // Store initial assignment IDs to compare against
+      const initialAssignments = document.querySelectorAll('.assignment-card');
+      lastAssignmentIds.clear();
+      initialAssignments.forEach(card => {
+        const viewBtn = card.querySelector('.view-assignment-btn');
+        if (viewBtn && viewBtn.onclick) {
+          const match = viewBtn.onclick.toString().match(/viewCustomerDetails\('([^']+)'\)/);
+          if (match) lastAssignmentIds.add(match[1]);
+        }
+      });
+      
+      // Listen for real-time updates
+      realtimeUnsubscribe = db.collection('customerEntries').onSnapshot(async (snapshot) => {
+        try {
+          const currentAssignmentIds = new Set();
+          const newAssignments = [];
+          
+          snapshot.forEach(doc => {
+            const data = doc.data();
+            const officerEmail = sessionStorage.getItem('officerEmail');
+            const officerDepartment = sessionStorage.getItem('officerDepartment');
+            const officerRegion = sessionStorage.getItem('officerRegion');
+            
+            // Apply region filter
+            const isRegionalFieldOfficer = officerDepartment === 'Field Services Coordination' && officerRegion && officerRegion !== 'HQ';
+            if (isRegionalFieldOfficer && data.hqRegion !== officerRegion) {
+              return;
+            }
+            
+            // Check if assignment is relevant to this officer
+            const isRelevant = data.personToSee === officerEmail || 
+                             data.assignedOfficer === sessionStorage.getItem('officerId') ||
+                             data.department === officerDepartment ||
+                             (data.transferHistory && data.transferHistory.some(t => t.transferredTo === officerEmail));
+            
+            if (isRelevant) {
+              currentAssignmentIds.add(doc.id);
+              
+              // Check if this is a new assignment (not in our previous list)
+              if (!lastAssignmentIds.has(doc.id)) {
+                newAssignments.push({
+                  id: doc.id,
+                  ...data
+                });
+              }
+            }
+          });
+          
+          // Update counter for truly new assignments
+          if (newAssignments.length > 0) {
+            newAssignmentsCount += newAssignments.length;
+            updateRealtimeNotification();
+            
+            // Update the last known assignments
+            newAssignments.forEach(assignment => {
+              lastAssignmentIds.add(assignment.id);
+            });
+            
+            // Refresh the display
+            loadOfficerAssignments();
+          }
+          
+          // Update lastAssignmentIds for next comparison
+          lastAssignmentIds = currentAssignmentIds;
+          
+        } catch (error) {
+          console.error('Error in real-time listener:', error);
+        }
+      }, error => {
+        console.error('Real-time listener error:', error);
+      });
+    }
+
+    // NEW FUNCTION: Clear new assignments count
+    function clearNewAssignments() {
+      newAssignmentsCount = 0;
+      updateRealtimeNotification();
+    }
+
+    // NEW FUNCTION: Update real-time notification - FIXED
+    function updateRealtimeNotification() {
+      const newAssignmentsBadge = document.getElementById('newAssignmentsCount');
+      const realtimeMessage = document.getElementById('realtimeMessage');
+      
+      if (newAssignmentsBadge) {
+        newAssignmentsBadge.textContent = `${newAssignmentsCount} new`;
+      }
+      
+      if (realtimeMessage) {
+        const timeStr = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        realtimeMessage.textContent = `Real-time updates • Last check: ${timeStr}`;
+      }
+      
+      // Flash animation for new assignments
+      if (newAssignmentsCount > 0) {
+        const realtimeStatus = document.getElementById('realtimeStatus');
+        if (realtimeStatus) {
+          realtimeStatus.classList.remove('alert-info');
+          realtimeStatus.classList.add('alert-warning');
+          
+          // Add pulse animation to the icon
+          const icon = realtimeStatus.querySelector('.realtime-pulse');
+          if (icon) icon.classList.add('realtime-pulse');
+          
+          // Play notification sound (optional)
+          if (newAssignmentsCount === 1) {
+            playNotificationSound();
+          }
+        }
+      } else {
+        const realtimeStatus = document.getElementById('realtimeStatus');
+        if (realtimeStatus) {
+          realtimeStatus.classList.remove('alert-warning');
+          realtimeStatus.classList.add('alert-info');
+        }
+      }
+    }
+
+    // NEW FUNCTION: Play notification sound
+    function playNotificationSound() {
+      try {
+        const audio = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-correct-answer-tone-2870.mp3');
+        audio.volume = 0.3;
+        audio.play().catch(e => console.log('Audio play failed:', e));
+      } catch (e) {
+        console.log('Notification sound error:', e);
+      }
+    }
+
+    // NEW FUNCTION: Calculate service time from timeIn to timeOut
+    function calculateServiceTimeFromTimestamps(timeIn, timeOut, date) {
+      if (!timeIn || !timeOut || !date) return 0;
+      
+      try {
+        // Parse time strings (format: "HH:MM")
+        const [inHours, inMinutes] = timeIn.split(':').map(Number);
+        const [outHours, outMinutes] = timeOut.split(':').map(Number);
+        
+        // Parse date
+        const [year, month, day] = date.split('-').map(Number);
+        
+        // Create Date objects
+        const startTime = new Date(year, month - 1, day, inHours, inMinutes, 0);
+        const endTime = new Date(year, month - 1, day, outHours, outMinutes, 0);
+        
+        // Calculate difference in seconds
+        const diffMs = endTime - startTime;
+        const diffSeconds = Math.floor(diffMs / 1000);
+        
+        return diffSeconds > 0 ? diffSeconds : 0;
+      } catch (error) {
+        console.error('Error calculating service time:', error);
+        return 0;
+      }
+    }
+
+    // NEW FUNCTION: Auto-calculate service time when marking as served
+    function autoCalculateServiceTime(customerData) {
+      // If timer was used, use that value
+      const timerSeconds = parseInt(document.getElementById('serviceTimeSpent').value) || 0;
+      if (timerSeconds > 0) {
+        return timerSeconds;
+      }
+      
+      // If no timer was used, calculate from timeIn to timeOut
+      if (customerData.timeIn && customerData.date) {
+        const timeOut = new Date().toTimeString().slice(0, 5);
+        return calculateServiceTimeFromTimestamps(customerData.timeIn, timeOut, customerData.date);
+      }
+      
+      return 0;
+    }
+
+    // NEW FUNCTION: Update transfer officers dropdown
     function updateTransferOfficersDropdown() {
       const department = document.getElementById('transferDepartment').value;
       const officerDropdown = document.getElementById('transferOfficer');
       
-      // Clear existing options
       officerDropdown.innerHTML = '<option value="">Select Officer</option>';
       
       if (department && departmentOfficers[department]) {
-        // Add officers for the selected department
         departmentOfficers[department].forEach(officer => {
           const option = document.createElement('option');
           option.value = officer;
@@ -1049,11 +1260,8 @@
         await auth.sendPasswordResetEmail(email);
         alert('Password reset email sent! Please check your inbox.');
         
-        // Close the modal
         const forgotPasswordModal = bootstrap.Modal.getInstance(document.getElementById('forgotPasswordModal'));
         forgotPasswordModal.hide();
-        
-        // Clear the form
         document.getElementById('resetEmail').value = '';
       } catch (error) {
         console.error('Error sending password reset email:', error);
@@ -1082,7 +1290,6 @@
             }
         } catch (error) {
             console.error('Error updating login stats:', error);
-            // Don't throw - this shouldn't block login
         }
     }
 
@@ -1099,10 +1306,14 @@
           checkOfficerRoleAndLoadData(user);
         } else {
           showLoginScreen();
+          if (realtimeUnsubscribe) {
+            realtimeUnsubscribe();
+            realtimeUnsubscribe = null;
+          }
         }
       });
 
-      // Login form handler - UPDATED with login stats
+      // Login form handler
       document.getElementById('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const email = document.getElementById('email').value;
@@ -1110,7 +1321,6 @@
         
         try {
           const userCredential = await auth.signInWithEmailAndPassword(email, password);
-          // ADDED: Update login stats
           await updateUserLoginStats(userCredential.user);
         } catch (error) {
           alert('Login failed: ' + error.message);
@@ -1136,25 +1346,34 @@
       document.getElementById('sendResetLink').addEventListener('click', sendPasswordResetEmail);
 
       // Event listeners for filters
-      document.getElementById('assignmentStatusFilter').addEventListener('change', loadOfficerAssignments);
-      document.getElementById('assignmentTypeFilter').addEventListener('change', loadOfficerAssignments);
+      document.getElementById('assignmentStatusFilter').addEventListener('change', function() {
+        loadOfficerAssignments();
+        clearNewAssignments();
+      });
+      document.getElementById('assignmentTypeFilter').addEventListener('change', function() {
+        loadOfficerAssignments();
+        clearNewAssignments();
+      });
       document.getElementById('searchAssignments').addEventListener('input', 
-        debounce(loadOfficerAssignments, 500)
+        debounce(() => {
+          loadOfficerAssignments();
+          clearNewAssignments();
+        }, 500)
       );
 
       // Service action form handler
       document.getElementById('saveServiceAction').addEventListener('click', saveServiceAction);
 
-      // NEW: Timer control event listeners
+      // Timer control event listeners
       document.getElementById('startTimerBtn').addEventListener('click', startServiceTimer);
       document.getElementById('pauseResumeTimerBtn').addEventListener('click', togglePauseResumeTimer);
       document.getElementById('stopTimerBtn').addEventListener('click', stopServiceTimer);
 
-      // NEW: File upload event listeners
+      // File upload event listeners
       setupFileUpload();
     }
 
-    // NEW: Setup file upload functionality
+    // Setup file upload functionality
     function setupFileUpload() {
       const fileInput = document.getElementById('attendanceSheetFile');
       const fileUploadArea = document.getElementById('fileUploadArea');
@@ -1162,7 +1381,6 @@
       if (fileInput && fileUploadArea) {
         fileInput.addEventListener('change', handleFileSelect);
         
-        // Drag and drop functionality
         fileUploadArea.addEventListener('dragover', (e) => {
           e.preventDefault();
           fileUploadArea.classList.add('dragover');
@@ -1181,14 +1399,13 @@
           }
         });
 
-        // Click to browse
         fileUploadArea.addEventListener('click', () => {
           fileInput.click();
         });
       }
     }
 
-    // NEW: Handle file selection for upload
+    // Handle file selection for upload
     function handleFileSelect() {
       const fileInput = document.getElementById('attendanceSheetFile');
       if (!fileInput) return;
@@ -1196,21 +1413,18 @@
       const file = fileInput.files[0];
       if (!file) return;
 
-      // Validate file type
       if (file.type !== 'application/pdf') {
         alert('Please select a PDF file only.');
         fileInput.value = '';
         return;
       }
 
-      // Validate file size (max 10MB)
       if (file.size > 10 * 1024 * 1024) {
         alert('File size must be less than 10MB.');
         fileInput.value = '';
         return;
       }
 
-      // Show file preview
       const filePreview = document.getElementById('filePreview');
       if (filePreview) {
         filePreview.innerHTML = `
@@ -1223,15 +1437,13 @@
         `;
       }
 
-      // Hide required file alert if shown
       const fileRequiredAlert = document.getElementById('fileRequiredAlert');
       if (fileRequiredAlert) fileRequiredAlert.classList.add('d-none');
 
-      // Store file for upload when saving
       window.selectedAttendanceFile = file;
     }
 
-    // NEW: Remove uploaded file
+    // Remove uploaded file
     function removeUploadedFile() {
       const fileInput = document.getElementById('attendanceSheetFile');
       if (fileInput) fileInput.value = '';
@@ -1247,14 +1459,13 @@
       const attendanceSheetUrl = document.getElementById('attendanceSheetUrl');
       if (attendanceSheetUrl) attendanceSheetUrl.value = '';
 
-      // Show required file alert for group visits
       if (currentVisitType === 'Team/Group') {
         const fileRequiredAlert = document.getElementById('fileRequiredAlert');
         if (fileRequiredAlert) fileRequiredAlert.classList.remove('d-none');
       }
     }
 
-    // NEW: Upload file to Firebase Storage
+    // Upload file to Firebase Storage
     async function uploadAttendanceSheet(customerId) {
       if (!window.selectedAttendanceFile) return null;
 
@@ -1274,17 +1485,15 @@
       }
     }
 
-    // NEW: Display uploaded files in the modal
+    // Display uploaded files in the modal
     function displayUploadedFiles(customerData) {
       const uploadedFilesSection = document.getElementById('uploadedFilesSection');
       const uploadedFilesList = document.getElementById('uploadedFilesList');
       
       if (!uploadedFilesSection || !uploadedFilesList) return;
       
-      // Clear previous content
       uploadedFilesList.innerHTML = '';
       
-      // Check if there are any uploaded files
       const hasAttendanceSheet = customerData.attendanceSheetUrl;
       
       if (hasAttendanceSheet) {
@@ -1292,7 +1501,6 @@
         
         let filesHtml = '';
         
-        // Add attendance sheet if exists
         if (customerData.attendanceSheetUrl) {
           filesHtml += `
             <div class="d-flex justify-content-between align-items-center mb-2 p-2 border rounded">
@@ -1322,7 +1530,6 @@
 
     // Setup password toggle functionality
     function setupPasswordToggles() {
-      // Login password toggle
       const togglePassword = document.getElementById('togglePassword');
       const passwordInput = document.getElementById('password');
       
@@ -1334,7 +1541,6 @@
         });
       }
 
-      // New password toggle
       const toggleNewPassword = document.getElementById('toggleNewPassword');
       const newPasswordInput = document.getElementById('newPassword');
       
@@ -1346,7 +1552,6 @@
         });
       }
 
-      // Confirm password toggle
       const toggleConfirmPassword = document.getElementById('toggleConfirmPassword');
       const confirmPasswordInput = document.getElementById('confirmPassword');
       
@@ -1359,7 +1564,7 @@
       }
     }
 
-    // NEW FUNCTION: Change password
+    // Change password
     async function changePassword() {
       const newPassword = document.getElementById('newPassword').value;
       const confirmPassword = document.getElementById('confirmPassword').value;
@@ -1377,10 +1582,8 @@
       try {
         const user = auth.currentUser;
         
-        // Update password in Firebase Authentication
         await user.updatePassword(newPassword);
         
-        // Update password in Firestore users collection
         const usersSnapshot = await db.collection('users')
           .where('email', '==', user.email)
           .limit(1)
@@ -1397,11 +1600,12 @@
         alert('Password changed successfully!');
         isDefaultPassword = false;
         
-        // Continue to dashboard
         showOfficerDashboard();
         loadOfficerAssignments();
         updateOfficerStats();
         loadRecentlyServed();
+        
+        setupRealtimeListener();
         
       } catch (error) {
         console.error('Error changing password:', error);
@@ -1409,10 +1613,10 @@
       }
     }
 
-    // NEW FUNCTION: Mask sensitive information
+    // Mask sensitive information
     function maskSensitiveData(text, visibleChars = 2) {
       if (!text || text.length <= visibleChars * 2) {
-        return text; // Return as-is if too short to mask
+        return text;
       }
       
       const firstPart = text.substring(0, visibleChars);
@@ -1422,10 +1626,9 @@
       return firstPart + maskedPart + lastPart;
     }
 
-    // Check officer role and load appropriate data - UPDATED with region storage
+    // Check officer role and load appropriate data
     async function checkOfficerRoleAndLoadData(user) {
       try {
-        // Get officer data from database
         const usersSnapshot = await db.collection('users')
           .where('email', '==', user.email)
           .limit(1)
@@ -1435,22 +1638,18 @@
           const userDoc = usersSnapshot.docs[0];
           const userData = userDoc.data();
           
-          // Check if user is a serving officer
           if (userData.role === 'serving_officer' || userData.role === 'officer' || userData.role === 'admin') {
             currentOfficer = user;
             currentOfficerDepartment = userData.department || 'General';
             
-            // STORE OFFICER REGION - this is the key addition
-            const officerRegion = userData.region || 'HQ'; // Default to HQ if no region specified
+            const officerRegion = userData.region || 'HQ';
             
-            // Store in session for easy access
             sessionStorage.setItem('officerName', userData.name || user.email);
             sessionStorage.setItem('officerDepartment', currentOfficerDepartment);
             sessionStorage.setItem('officerEmail', user.email);
             sessionStorage.setItem('officerId', user.uid);
-            sessionStorage.setItem('officerRegion', officerRegion); // Store the region
+            sessionStorage.setItem('officerRegion', officerRegion);
             
-            // NEW: Check if password needs to be changed
             if (!userData.passwordChanged) {
               isDefaultPassword = true;
               showPasswordChangeScreen();
@@ -1459,9 +1658,12 @@
               loadOfficerAssignments();
               updateOfficerStats();
               loadRecentlyServed();
+              
+              setTimeout(() => {
+                setupRealtimeListener();
+              }, 1000);
             }
           } else {
-            // Redirect to appropriate interface based on role
             if (userData.role === 'HOD' || userData.role === 'admin') {
               window.location.href = 'admin.html';
             } else {
@@ -1470,8 +1672,6 @@
             }
           }
         } else {
-          // User not found in database - might be first login
-          console.warn('User not found in database, allowing limited access');
           currentOfficer = user;
           currentOfficerDepartment = 'General';
           
@@ -1479,9 +1679,8 @@
           sessionStorage.setItem('officerDepartment', 'General');
           sessionStorage.setItem('officerEmail', user.email);
           sessionStorage.setItem('officerId', user.uid);
-          sessionStorage.setItem('officerRegion', 'HQ'); // Default to HQ
+          sessionStorage.setItem('officerRegion', 'HQ');
           
-          // Force password change for new users
           isDefaultPassword = true;
           showPasswordChangeScreen();
         }
@@ -1492,7 +1691,7 @@
       }
     }
 
-    // NEW FUNCTION: Show password change screen
+    // Show password change screen
     function showPasswordChangeScreen() {
       document.getElementById('authSection').classList.add('d-none');
       document.getElementById('passwordChangeSection').classList.remove('d-none');
@@ -1505,6 +1704,11 @@
       document.getElementById('passwordChangeSection').classList.add('d-none');
       document.getElementById('dashboard').classList.add('d-none');
       document.getElementById('loggedInBanner').classList.add('d-none');
+      
+      if (realtimeUnsubscribe) {
+        realtimeUnsubscribe();
+        realtimeUnsubscribe = null;
+      }
     }
 
     function showOfficerDashboard() {
@@ -1513,7 +1717,6 @@
       document.getElementById('dashboard').classList.remove('d-none');
       document.getElementById('loggedInBanner').classList.remove('d-none');
       
-      // Update officer info display
       const officerName = sessionStorage.getItem('officerName');
       const officerDepartment = sessionStorage.getItem('officerDepartment');
       const officerRegion = sessionStorage.getItem('officerRegion');
@@ -1521,7 +1724,6 @@
       document.getElementById('officerName').textContent = officerName;
       document.getElementById('departmentDisplay').textContent = officerDepartment;
       
-      // Show region if it's not HQ
       const regionDisplay = document.getElementById('regionDisplay');
       if (officerRegion && officerRegion !== 'HQ') {
         regionDisplay.textContent = officerRegion;
@@ -1549,28 +1751,17 @@
       try {
         const officerEmail = sessionStorage.getItem('officerEmail');
         const officerDepartment = sessionStorage.getItem('officerDepartment');
-        const officerRegion = sessionStorage.getItem('officerRegion'); // Get officer's assigned region
+        const officerRegion = sessionStorage.getItem('officerRegion');
         
-        let query = db.collection('customerEntries');
-        
-        // Build query based on current assignments and transfers
-        const snapshot = await query.get();
+        const snapshot = await db.collection('customerEntries').get();
         let allEntries = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         
-        // Filter entries relevant to this officer WITH REGION-BASED FILTERING
         let relevantEntries = allEntries.filter(entry => {
-          // Check if this is a regional office officer in Field Services Coordination
           const isRegionalFieldOfficer = officerDepartment === 'Field Services Coordination' && officerRegion && officerRegion !== 'HQ';
           
-          // REGION FILTER: If officer is in a regional office, only show entries from their region
-          if (isRegionalFieldOfficer) {
-            // For regional officers, only show customers who selected THEIR region
-            if (entry.hqRegion !== officerRegion) {
-              return false; // Skip entries not from this region
-            }
+          if (isRegionalFieldOfficer && entry.hqRegion !== officerRegion) {
+            return false;
           }
-          
-          // HQ officers and non-Field Services officers see all relevant entries (no region filter)
           
           const isDirectAssignment = entry.personToSee === officerEmail || 
                                    entry.assignedOfficer === sessionStorage.getItem('officerId');
@@ -1587,12 +1778,10 @@
           return isDirectAssignment || isTransferToOfficer || isDepartmentAssignment;
         });
         
-        // Apply status filter
         if (statusFilter !== 'all') {
           relevantEntries = relevantEntries.filter(entry => entry.status === statusFilter);
         }
         
-        // Apply type filter
         if (typeFilter !== 'all') {
           if (typeFilter === 'transfer') {
             relevantEntries = relevantEntries.filter(entry => 
@@ -1603,7 +1792,6 @@
           }
         }
         
-        // Apply search filter
         if (searchTerm) {
           relevantEntries = relevantEntries.filter(entry => 
             entry.name.toLowerCase().includes(searchTerm) ||
@@ -1612,7 +1800,6 @@
           );
         }
         
-        // Sort by creation date (newest first)
         relevantEntries.sort((a, b) => {
           const dateA = a.createdAt ? a.createdAt.toDate() : new Date(a.date);
           const dateB = b.createdAt ? b.createdAt.toDate() : new Date(b.date);
@@ -1631,7 +1818,7 @@
       }
     }
 
-    // Display assignments in the UI - FIXED for transferred cases
+    // Display assignments in the UI - UPDATED with proper service time
     function displayAssignments(assignments) {
       const container = document.getElementById('assignmentsContainer');
       if (!container) return;
@@ -1654,7 +1841,7 @@
         const officerRegion = sessionStorage.getItem('officerRegion');
         const isRegionalAssignment = assignment.hqRegion && assignment.hqRegion !== 'HQ';
         
-        // Calculate total service time with seconds precision
+        // FIXED: Calculate total service time from serviceTimeSeconds field
         const totalSeconds = assignment.serviceTimeSeconds || 0;
         let serviceTimeDisplay = '';
         if (totalSeconds > 0) {
@@ -1663,13 +1850,18 @@
           serviceTimeDisplay = `<span class="service-time-badge">${minutes}m ${seconds}s</span>`;
         }
         
-        // FIX: Show "Start Serving" for transferred cases that are not yet served
+        // Check if this is a new assignment (created within last 5 minutes)
+        const isNewAssignment = assignment.createdAt && 
+                               (new Date() - assignment.createdAt.toDate()) < 5 * 60 * 1000;
+        
+        // Determine if officer can start serving
         const canStartServing = assignment.status === 'Pending' || 
                                assignment.status === 'In Progress' || 
                                assignment.status === 'Transferred';
         
         html += `
           <div class="assignment-card ${isRegionalAssignment ? 'regional-assignment' : ''}">
+            ${isNewAssignment ? '<div class="position-absolute top-0 start-0 p-1"><span class="badge bg-success">New</span></div>' : ''}
             <div class="row">
               <div class="col-md-8">
                 <div class="d-flex align-items-center mb-2">
@@ -1687,7 +1879,6 @@
                   <span class="badge ${getStatusBadgeClass(assignment.status)}">${assignment.status}</span>
                 </p>
                 
-                <!-- Workflow Progress -->
                 ${workflowSteps.length > 1 ? `
                 <div class="mt-2">
                   <small class="text-muted">Workflow: ${workflowSteps.map(step => step.officer).join(' → ')}</small>
@@ -1712,7 +1903,6 @@
                   ` : ''}
                 </div>
                 
-                <!-- Quick status info -->
                 <div class="mt-2">
                   <small class="text-muted">
                     ${getTimeElapsed(assignment.date, assignment.timeIn)}
@@ -1727,7 +1917,7 @@
       container.innerHTML = html;
     }
 
-    // NEW FUNCTION: Load recently served customers with region filtering
+    // Load recently served customers with region filtering
     async function loadRecentlyServed() {
       const container = document.getElementById('recentlyServedContainer');
       if (container) {
@@ -1739,7 +1929,6 @@
         const officerDepartment = sessionStorage.getItem('officerDepartment');
         const officerRegion = sessionStorage.getItem('officerRegion');
         
-        // Get all customer entries and filter in memory to avoid index requirements
         const snapshot = await db.collection('customerEntries').get();
         
         let servedCustomers = [];
@@ -1747,13 +1936,11 @@
         snapshot.forEach(doc => {
           const data = doc.data();
           
-          // Apply region filter for regional Field Services officers
           const isRegionalFieldOfficer = officerDepartment === 'Field Services Coordination' && officerRegion && officerRegion !== 'HQ';
           if (isRegionalFieldOfficer && data.hqRegion !== officerRegion) {
-            return; // Skip entries not from this region
+            return;
           }
           
-          // Check if customer is served AND served by this officer
           if (data.status === 'Served') {
             const servedByCurrentOfficer = data.serviceHistory && 
               data.serviceHistory.some(action => 
@@ -1769,14 +1956,12 @@
           }
         });
         
-        // Sort by most recent first
         servedCustomers.sort((a, b) => {
           const dateA = a.updatedAt ? a.updatedAt.toDate() : new Date(a.date);
           const dateB = b.updatedAt ? b.updatedAt.toDate() : new Date(b.date);
           return dateB - dateA;
         });
         
-        // Limit to 20 most recent
         servedCustomers = servedCustomers.slice(0, 20);
         
         displayRecentlyServed(servedCustomers);
@@ -1793,7 +1978,7 @@
       }
     }
 
-    // NEW FUNCTION: Display recently served customers - UPDATED with data masking and service time
+    // Display recently served customers
     function displayRecentlyServed(customers) {
       const container = document.getElementById('recentlyServedContainer');
       if (!container) return;
@@ -1822,12 +2007,11 @@
           new Date(servedAction.timestamp).toLocaleDateString() : 
           customer.date;
         
-        // Mask sensitive data for display
         const maskedIdNo = maskSensitiveData(customer.idNo, 2);
         
-        // Get service time with seconds precision
+        // FIXED: Get service time from serviceTimeSeconds field
         let serviceTimeDisplay = '';
-        const serviceSeconds = servedAction?.timeSpentSeconds || customer.serviceTimeSeconds || 0;
+        const serviceSeconds = customer.serviceTimeSeconds || 0;
         if (serviceSeconds > 0) {
           const minutes = Math.floor(serviceSeconds / 60);
           const seconds = serviceSeconds % 60;
@@ -1870,15 +2054,13 @@
       container.innerHTML = html;
     }
 
-    // View customer details with full workflow history - UPDATED with data masking and visit type handling
+    // View customer details with full workflow history
     async function viewCustomerDetails(customerId) {
       currentCustomerId = customerId;
       
-      // Show loading state safely
       const modalLoading = document.getElementById('modalLoading');
       if (modalLoading) modalLoading.classList.remove('d-none');
       
-      // Reset timer and file upload
       resetServiceTimer();
       removeUploadedFile();
       
@@ -1891,14 +2073,11 @@
           return;
         }
         
-        // Store visit type for conditional display
         currentVisitType = customerData.visitType || 'Individual';
         
-        // Mask sensitive data before displaying
         const maskedIdNo = maskSensitiveData(customerData.idNo, 2);
         const maskedPhone = maskSensitiveData(customerData.phoneNumber, 2);
         
-        // Safely populate customer information with null checks
         const elements = {
           'modalTicketNo': `#${String(customerData.ticketNumber).padStart(2, '0')}`,
           'modalVisitDate': customerData.date || 'N/A',
@@ -1911,7 +2090,6 @@
           'modalReasonForVisit': customerData.reasonForVisit || 'N/A'
         };
         
-        // Set element content safely
         Object.keys(elements).forEach(elementId => {
           const element = document.getElementById(elementId);
           if (element) {
@@ -1919,7 +2097,6 @@
           }
         });
         
-        // Set location safely
         const modalLocation = document.getElementById('modalLocation');
         if (modalLocation) {
           modalLocation.textContent = customerData.hqRegion === 'HQ' 
@@ -1927,11 +2104,10 @@
             : customerData.hqRegion || 'N/A';
         }
         
-        // Set hidden fields safely
         const modalCustomerId = document.getElementById('modalCustomerId');
         if (modalCustomerId) modalCustomerId.value = customerId;
         
-        // NEW: Show service time summary for served customers
+        // FIXED: Show service time summary with proper calculation
         const serviceTimeSummary = document.getElementById('serviceTimeSummary');
         const totalServiceTime = document.getElementById('totalServiceTime');
         const modalTimeOut = document.getElementById('modalTimeOut');
@@ -1939,23 +2115,27 @@
         if (serviceTimeSummary && totalServiceTime && modalTimeOut) {
           if (customerData.status === 'Served') {
             serviceTimeSummary.classList.remove('d-none');
+            
+            // FIXED: Use serviceTimeSeconds field for display
             const serviceSeconds = customerData.serviceTimeSeconds || 0;
             const minutes = Math.floor(serviceSeconds / 60);
             const seconds = serviceSeconds % 60;
-            totalServiceTime.textContent = serviceSeconds > 0 ? `${minutes}m ${seconds}s` : '0 minutes';
+            
+            totalServiceTime.textContent = serviceSeconds > 0 ? 
+              `${minutes}m ${seconds}s (${serviceSeconds} seconds)` : 
+              '0 minutes';
+              
             modalTimeOut.textContent = customerData.timeOut || 'Not recorded';
           } else {
             serviceTimeSummary.classList.add('d-none');
           }
         }
         
-        // NEW: Show/hide group upload section based on visit type
         const groupUploadSection = document.getElementById('groupUploadSection');
         const fileRequiredAlert = document.getElementById('fileRequiredAlert');
         if (groupUploadSection && fileRequiredAlert) {
           if (currentVisitType === 'Team/Group' && customerData.status !== 'Served') {
             groupUploadSection.classList.remove('d-none');
-            // Show required alert if no file is uploaded
             if (!window.selectedAttendanceFile && !customerData.attendanceSheetUrl) {
               fileRequiredAlert.classList.remove('d-none');
             }
@@ -1965,7 +2145,6 @@
           }
         }
         
-        // NEW: Show timer section for pending/in progress/transferred customers
         const timerSection = document.getElementById('serviceTimerSection');
         if (timerSection) {
           if (customerData.status === 'Pending' || 
@@ -1977,13 +2156,9 @@
           }
         }
         
-        // NEW: Display uploaded files
         displayUploadedFiles(customerData);
-        
-        // Load workflow history
         displayWorkflowHistory(customerData);
         
-        // Reset form safely
         const serviceActionForm = document.getElementById('serviceActionForm');
         if (serviceActionForm) serviceActionForm.reset();
         
@@ -1999,10 +2174,8 @@
         const displayServiceTime = document.getElementById('displayServiceTime');
         if (displayServiceTime) displayServiceTime.value = '0m 0s';
         
-        // Hide loading
         if (modalLoading) modalLoading.classList.add('d-none');
         
-        // Show modal
         const modalElement = document.getElementById('customerModal');
         if (modalElement) {
           const modal = new bootstrap.Modal(modalElement);
@@ -2015,7 +2188,6 @@
       } catch (error) {
         console.error('Error loading customer details:', error);
         
-        // Hide loading
         const modalLoading = document.getElementById('modalLoading');
         if (modalLoading) modalLoading.classList.add('d-none');
         
@@ -2023,7 +2195,7 @@
       }
     }
 
-    // NEW: Service Timer Functions with improved pause/resume
+    // FIXED: Service Timer Functions with auto-save on modal close
     function startServiceTimer() {
       if (isTimerRunning) return;
       
@@ -2031,7 +2203,6 @@
       isTimerRunning = true;
       isTimerPaused = false;
       
-      // Update button states
       const startBtn = document.getElementById('startTimerBtn');
       const pauseResumeBtn = document.getElementById('pauseResumeTimerBtn');
       const stopBtn = document.getElementById('stopTimerBtn');
@@ -2045,7 +2216,6 @@
       if (stopBtn) stopBtn.disabled = false;
       if (timerSection) timerSection.classList.add('timer-started');
       
-      // Start timer interval
       serviceTimer = setInterval(updateTimerDisplay, 1000);
     }
 
@@ -2053,7 +2223,6 @@
       if (!isTimerRunning) return;
       
       if (!isTimerPaused) {
-        // Pause the timer
         clearInterval(serviceTimer);
         isTimerPaused = true;
         elapsedTime += new Date() - timerStartTime;
@@ -2063,7 +2232,6 @@
           pauseResumeBtn.innerHTML = '<i class="bi bi-play-circle"></i> Resume';
         }
       } else {
-        // Resume the timer
         timerStartTime = new Date();
         isTimerPaused = false;
         
@@ -2072,7 +2240,6 @@
           pauseResumeBtn.innerHTML = '<i class="bi bi-pause-circle"></i> Pause';
         }
         
-        // Restart timer interval
         serviceTimer = setInterval(updateTimerDisplay, 1000);
       }
     }
@@ -2111,7 +2278,43 @@
       if (stopBtn) stopBtn.disabled = true;
       if (timerSection) timerSection.classList.remove('timer-started');
       
-      alert(`Service time recorded: ${minutes}m ${seconds}s`);
+      // Auto-save the timer value
+      autoSaveTimerValue(totalSeconds);
+    }
+
+    // NEW FUNCTION: Auto-save timer value when modal closes
+    function autoSaveTimerValue(totalSeconds) {
+      if (totalSeconds > 0 && currentCustomerId) {
+        const serviceTimeSpent = document.getElementById('serviceTimeSpent');
+        if (serviceTimeSpent) serviceTimeSpent.value = totalSeconds;
+        
+        const displayServiceTime = document.getElementById('displayServiceTime');
+        if (displayServiceTime) {
+          const minutes = Math.floor(totalSeconds / 60);
+          const seconds = totalSeconds % 60;
+          displayServiceTime.value = `${minutes}m ${seconds}s`;
+        }
+        
+        console.log(`Auto-saved timer: ${totalSeconds} seconds`);
+      }
+    }
+
+    // NEW FUNCTION: Handle modal close to auto-save timer
+    function setupModalAutoSave() {
+      const modalElement = document.getElementById('customerModal');
+      if (modalElement) {
+        modalElement.addEventListener('hidden.bs.modal', function() {
+          if (isTimerRunning || elapsedTime > 0) {
+            // If timer is running or has elapsed time, stop and save it
+            if (isTimerRunning) {
+              stopServiceTimer();
+            } else if (elapsedTime > 0) {
+              const totalSeconds = Math.floor(elapsedTime / 1000);
+              autoSaveTimerValue(totalSeconds);
+            }
+          }
+        });
+      }
     }
 
     function resetServiceTimer() {
@@ -2154,14 +2357,13 @@
           `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
       }
       
-      // Update the service time display in real-time
       const displayServiceTime = document.getElementById('displayServiceTime');
       if (displayServiceTime) {
         displayServiceTime.value = `${minutes}m ${seconds}s`;
       }
     }
 
-    // Display workflow history in modal - UPDATED with service time and file preview
+    // Display workflow history in modal
     function displayWorkflowHistory(customerData) {
       const workflowContainer = document.getElementById('workflowHistory');
       if (!workflowContainer) {
@@ -2186,7 +2388,7 @@
       `;
       
       workflowSteps.forEach((step, index) => {
-        // Add service time and file info to the step display
+        // FIXED: Display service time from timeSpentSeconds
         const timeInfo = step.timeSpentSeconds ? `
           <div class="text-info small">
             <i class="bi bi-clock"></i> Service Time: ${Math.floor(step.timeSpentSeconds/60)}m ${step.timeSpentSeconds%60}s
@@ -2227,7 +2429,7 @@
       workflowContainer.innerHTML = html;
     }
 
-    // Update the getWorkflowSteps function with better error handling
+    // Update the getWorkflowSteps function
     function getWorkflowSteps(customerData) {
       const steps = [];
       
@@ -2275,14 +2477,12 @@
         });
       }
       
-      // Add attendance sheet URL to the appropriate step if it exists
+      // Add attendance sheet URL
       if (customerData.attendanceSheetUrl) {
-        // Find the served action and add the file URL to it
         const servedStep = steps.find(step => step.action === 'served');
         if (servedStep) {
           servedStep.attendanceSheetUrl = customerData.attendanceSheetUrl;
         } else {
-          // If no served step found, add it to the last step
           if (steps.length > 0) {
             steps[steps.length - 1].attendanceSheetUrl = customerData.attendanceSheetUrl;
           }
@@ -2309,13 +2509,12 @@
       }
     }
 
-    // Save service action (serve, transfer, escalate, etc.) - FIXED file upload validation
+    // FIXED: Save service action with proper service time calculation
     async function saveServiceAction() {
       const form = document.getElementById('serviceActionForm');
       const actionType = document.getElementById('actionType').value;
       const officerRemarks = document.getElementById('officerRemarks').value;
       
-      // Basic validation
       if (!actionType) {
         alert('Please select an action type.');
         return;
@@ -2331,7 +2530,6 @@
         return;
       }
 
-      // FIXED: Only validate file upload for Team/Group visits when action is "served"
       if (currentVisitType === 'Team/Group' && actionType === 'served' && !window.selectedAttendanceFile) {
         const fileRequiredAlert = document.getElementById('fileRequiredAlert');
         if (fileRequiredAlert) fileRequiredAlert.classList.remove('d-none');
@@ -2340,7 +2538,6 @@
       }
       
       try {
-        // NEW: Upload attendance sheet for group visits (only when serving)
         let attendanceSheetUrl = '';
         if (currentVisitType === 'Team/Group' && window.selectedAttendanceFile) {
           try {
@@ -2362,9 +2559,24 @@
         const officerDepartment = sessionStorage.getItem('officerDepartment');
         const timestamp = new Date().toISOString();
         
-        // NEW: Get service time from timer with seconds precision
-        const serviceTimeSpentField = document.getElementById('serviceTimeSpent');
-        const totalSeconds = serviceTimeSpentField ? parseInt(serviceTimeSpentField.value) || 0 : 0;
+        // FIXED: Calculate service time properly
+        let totalSeconds = 0;
+        
+        // Check if timer was used
+        const timerSeconds = parseInt(document.getElementById('serviceTimeSpent').value) || 0;
+        if (timerSeconds > 0) {
+          totalSeconds = timerSeconds;
+        } 
+        // If no timer, calculate from timeIn to now (for served actions)
+        else if (actionType === 'served' && customerData.timeIn && customerData.date) {
+          const timeOut = new Date().toTimeString().slice(0, 5);
+          totalSeconds = calculateServiceTimeFromTimestamps(customerData.timeIn, timeOut, customerData.date);
+        }
+        // If transferring or escalating, use any existing service time
+        else if (customerData.serviceTimeSeconds) {
+          totalSeconds = customerData.serviceTimeSeconds;
+        }
+        
         const minutes = Math.floor(totalSeconds / 60);
         const seconds = totalSeconds % 60;
         
@@ -2380,17 +2592,20 @@
           timeSpentDisplay: `${minutes}m ${seconds}s`
         };
         
-        // Update customer record based on action type
+        // Update customer record
         let updates = {
           status: getNextStatus(actionType),
           updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
           serviceHistory: firebase.firestore.FieldValue.arrayUnion(serviceAction)
         };
         
-        // NEW: Add service time and attendance sheet URL to the main document
+        // FIXED: Always update serviceTimeSeconds field for analytics
         if (totalSeconds > 0) {
           updates.serviceTimeSeconds = totalSeconds;
           updates.serviceTimeDisplay = `${minutes}m ${seconds}s`;
+        } else if (customerData.serviceTimeSeconds) {
+          // Keep existing service time if no new time calculated
+          updates.serviceTimeSeconds = customerData.serviceTimeSeconds;
         }
         
         if (attendanceSheetUrl) {
@@ -2450,16 +2665,11 @@
         
         alert('Service action recorded successfully!' + (attendanceSheetUrl ? ' Attendance sheet uploaded.' : ''));
         
-        // Close modal and refresh data
         const modalElement = document.getElementById('customerModal');
         if (modalElement) {
           const modal = bootstrap.Modal.getInstance(modalElement);
           if (modal) modal.hide();
         }
-        
-        loadOfficerAssignments();
-        updateOfficerStats();
-        loadRecentlyServed();
         
       } catch (error) {
         console.error('Error saving service action:', error);
@@ -2471,8 +2681,6 @@
     async function updateOfficerStats(assignments = null) {
       try {
         if (!assignments) {
-          // If no assignments provided, load them
-          await loadOfficerAssignments();
           return;
         }
         
@@ -2507,7 +2715,6 @@
         };
       }
       
-      // Fallback to original assignment
       return {
         officer: customerData.personToSee || 'Not assigned',
         department: customerData.department || 'General'
@@ -2559,11 +2766,21 @@
     }
 
     function logout() {
+      if (realtimeUnsubscribe) {
+        realtimeUnsubscribe();
+        realtimeUnsubscribe = null;
+      }
+      
       auth.signOut().then(() => {
         sessionStorage.clear();
         window.location.reload();
       });
     }
+
+    // Initialize modal auto-save on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      setupModalAutoSave();
+    });
   </script>
 </body>
 </html>

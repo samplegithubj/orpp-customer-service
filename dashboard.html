@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="ORPP Unified Dashboard">
+  <title>ORPP Dashboard</title>
+  
+  <!-- Bootstrap & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+  
+  <style>
+    :root {
+      --primary: #0d47a1;
+      --primary-dark: #08306b;
+      --secondary: #4caf50;
+    }
+    
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    
+    /* Header with ORPP branding */
+    .dashboard-header {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 1.5rem 0;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    
+    .header-content {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    .logo-section {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    
+    .logo-section img {
+      height: 50px;
+    }
+    
+    .org-title h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0;
+    }
+    
+    .org-title p {
+      font-size: 0.9rem;
+      color: #666;
+      margin: 0;
+    }
+    
+    /* User Info */
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    
+    .user-badge {
+      background: var(--primary);
+      color: white;
+      padding: 5px 15px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    
+    /* Dashboard Cards */
+    .dashboard-container {
+      max-width: 1200px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    
+    .welcome-card {
+      background: white;
+      border-radius: 15px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    
+    .interface-card {
+      background: white;
+      border-radius: 12px;
+      padding: 2rem;
+      height: 100%;
+      transition: transform 0.3s, box-shadow 0.3s;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+      border: none;
+      text-align: center;
+      position: relative;
+    }
+    
+    .interface-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+    }
+    
+    .card-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      color: var(--primary);
+    }
+    
+    .role-badge {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: var(--primary-dark);
+      color: white;
+      padding: 3px 10px;
+      border-radius: 15px;
+      font-size: 0.8rem;
+      max-width: 80%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    .btn-access {
+      background: linear-gradient(to right, var(--primary), var(--primary-dark));
+      border: none;
+      color: white;
+      padding: 10px 25px;
+      border-radius: 25px;
+      font-weight: 600;
+      transition: all 0.3s;
+      margin-top: 1rem;
+    }
+    
+    .btn-access:hover {
+      transform: scale(1.05);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+      color: white;
+    }
+    
+    /* Logout Button */
+    .logout-btn {
+      background: #dc3545;
+      color: white;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+    
+    .logout-btn:hover {
+      background: #c82333;
+      transform: scale(1.05);
+    }
+    
+    /* Guest Access Button */
+    .guest-btn {
+      background: var(--secondary);
+      color: white;
+      border: none;
+      padding: 10px 25px;
+      border-radius: 25px;
+      font-weight: 600;
+      transition: all 0.3s;
+      margin-top: 1rem;
+    }
+    
+    .guest-btn:hover {
+      background: #388e3c;
+      transform: scale(1.05);
+    }
+    
+    /* Login Link */
+    .login-link {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    
+    .login-link:hover {
+      text-decoration: underline;
+    }
+    
+    /* Guest Info Box */
+    .guest-info-box {
+      background: #e8f5e9;
+      border-left: 4px solid var(--secondary);
+      padding: 1rem;
+      border-radius: 8px;
+      margin-top: 1rem;
+      text-align: left;
+    }
+    
+    .guest-info-box i {
+      color: var(--secondary);
+      margin-right: 10px;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+      .header-content {
+        flex-direction: column;
+        gap: 1rem;
+      }
+      
+      .user-info {
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      
+      .org-title {
+        text-align: center;
+      }
+      
+      .role-badge {
+        position: relative;
+        top: 0;
+        right: 0;
+        margin: 0 auto 1rem auto;
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Dashboard Header -->
+  <header class="dashboard-header">
+    <div class="container header-content">
+      <div class="logo-section">
+        <img src="./assets/coat-of-arms.png" alt="Kenya Coat of Arms">
+        <div class="org-title">
+          <h1>Office of the Registrar of Political Parties</h1>
+          <p>Unified Dashboard</p>
+        </div>
+      </div>
+      
+      <div class="user-info">
+        <div id="userRoleBadge" class="user-badge d-none">
+          <i class="bi bi-person-badge"></i> <span id="userRoleDisplay">Loading...</span>
+        </div>
+        <button id="logoutBtn" class="logout-btn">
+          <i class="bi bi-box-arrow-right"></i> Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Dashboard -->
+  <main class="dashboard-container">
+    <!-- Welcome Section -->
+    <div class="welcome-card">
+      <h2 id="welcomeMessage" class="mb-3">Welcome to ORPP Dashboard</h2>
+      <p id="userInfo" class="text-muted">Loading user information...</p>
+      <div id="guestInfo" class="guest-info-box d-none">
+        <i class="bi bi-info-circle"></i>
+        <span>You are accessing as a guest. Guest access allows you to submit customer service tickets. For additional features, please login as staff.</span>
+      </div>
+    </div>
+    
+    <!-- Interfaces Grid -->
+    <div class="row g-4" id="interfacesGrid">
+      <!-- Interfaces will be dynamically loaded here -->
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer mt-5 py-4" style="background: rgba(255, 255, 255, 0.9);">
+    <div class="container text-center">
+      <p class="mb-2">© <span id="currentYear">2025</span> Office of the Registrar of Political Parties</p>
+      <p class="text-muted small">Secure Access Portal v1.0</p>
+    </div>
+  </footer>
+
+  <script>
+    // === Auto-update copyright year ===
+    document.getElementById('currentYear').textContent = new Date().getFullYear();
+    
+    // === Check if page was accessed directly (not from dashboard) ===
+    (function checkDirectAccess() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const fromInterface = urlParams.get('fromInterface');
+      
+      // If coming back from an interface, don't interfere
+      if (fromInterface) return;
+      
+      // Check if user came from another page in our system
+      const referrer = document.referrer;
+      const ourDomain = window.location.hostname;
+      
+      // If referrer exists and is from our domain, allow it
+      if (referrer && referrer.includes(ourDomain)) return;
+      
+      // Otherwise, this might be a direct access - clear any auth state
+      // and set as guest
+      sessionStorage.removeItem('redirectAfterLogin');
+    })();
+    
+    // === Firebase Configuration ===
+    const firebaseConfig = {
+      apiKey: "AIzaSyBQXkCkRrlb8uXuOlfvliabCmoocF18zHw",
+      authDomain: "orpp-customer-service.firebaseapp.com",
+      projectId: "orpp-customer-service",
+      storageBucket: "orpp-customer-service.firebasestorage.app",
+      messagingSenderId: "945235769891",
+      appId: "1:945235769891:web:60a0c68884f88a4c154f96"
+    };
+    
+    // Initialize Firebase
+    const app = firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    
+    // Interface configurations - GUESTS CAN ACCESS KIOSK ONLY
+    const interfaces = {
+      kiosk: {
+        id: 'kiosk',
+        title: 'Customer Service Form',
+        description: 'Submit feedback, ratings, and service requests',
+        icon: 'bi-people',
+        url: 'index.html',
+        roles: ['admin', 'HOD', 'serving_officer', 'customer', 'developer', 'guest'],
+        color: '#0d47a1',
+        requiresAuth: false  // GUESTS CAN ACCESS THIS
+      },
+      admin: {
+        id: 'admin',
+        title: 'Admin Dashboard',
+        description: 'Manage users, view analytics, and system configuration',
+        icon: 'bi-gear',
+        url: 'admin.html',
+        roles: ['admin', 'HOD'],
+        color: '#08306b',
+        requiresAuth: true  // REQUIRES LOGIN
+      },
+      developer: {
+        id: 'developer',
+        title: 'Developer Tools',
+        description: 'System diagnostics and development tools',
+        icon: 'bi-code-slash',
+        url: 'developer.html',
+        roles: ['developer'],
+        color: '#6f42c1',
+        requiresAuth: true  // REQUIRES LOGIN
+      },
+      officer: {
+        id: 'officer',
+        title: 'Officer Interface',
+        description: 'Manage customer entries and service actions',
+        icon: 'bi-person-workspace',
+        url: 'officer.html',
+        roles: ['serving_officer', 'admin', 'HOD'],
+        color: '#4caf50',
+        requiresAuth: true  // REQUIRES LOGIN
+      }
+    };
+    
+    // === Check authentication and load dashboard ===
+    auth.onAuthStateChanged(async (user) => {
+      console.log('Auth state changed. User:', user ? 'Logged in' : 'Not logged in');
+      
+      const guestInfo = document.getElementById('guestInfo');
+      
+      if (!user) {
+        // User is not logged in - show guest interface
+        console.log('Showing guest interface');
+        showGuestInterface();
+        guestInfo.classList.remove('d-none');
+      } else {
+        // User is logged in - show authenticated interface
+        guestInfo.classList.add('d-none');
+        try {
+          console.log('Fetching user data from Firestore...');
+          // Get user data from Firestore
+          const userDoc = await db.collection('users').doc(user.uid).get();
+          
+          if (userDoc.exists) {
+            const userData = userDoc.data();
+            console.log('User data loaded:', userData);
+            displayUserInfo(user, userData);
+            
+            // Get role from userData
+            const userRole = userData.role || userData.accessLevel || 'customer';
+            console.log('User role determined:', userRole);
+            
+            displayInterfaces(userRole, true); // true = authenticated
+            
+            // Check if there's a redirect URL stored
+            const redirectUrl = sessionStorage.getItem('redirectAfterLogin');
+            if (redirectUrl && redirectUrl !== window.location.href) {
+              console.log('Redirecting to:', redirectUrl);
+              sessionStorage.removeItem('redirectAfterLogin');
+              window.location.href = redirectUrl;
+            }
+          } else {
+            // User document doesn't exist - treat as guest
+            console.log('User document not found, showing guest interface');
+            showGuestInterface();
+            guestInfo.classList.remove('d-none');
+            // Sign out since no user data exists
+            await auth.signOut();
+          }
+        } catch (error) {
+          console.error('Error loading user data:', error);
+          // On error, show guest interface
+          showGuestInterface();
+          guestInfo.classList.remove('d-none');
+        }
+      }
+    });
+    
+    function showGuestInterface() {
+      const welcomeMessage = document.getElementById('welcomeMessage');
+      const userInfo = document.getElementById('userInfo');
+      const userRoleBadge = document.getElementById('userRoleBadge');
+      const logoutBtn = document.getElementById('logoutBtn');
+      const guestInfo = document.getElementById('guestInfo');
+      
+      // Hide logout button and role badge for guests
+      logoutBtn.style.display = 'none';
+      userRoleBadge.style.display = 'none';
+      guestInfo.classList.remove('d-none');
+      
+      // Update welcome message for guests
+      welcomeMessage.textContent = 'Welcome to ORPP Customer Portal';
+      userInfo.innerHTML = `
+        <div class="mb-2"><i class="bi bi-info-circle"></i> You are accessing as a guest customer</div>
+        <div><i class="bi bi-ticket-perforated"></i> You can submit customer service tickets</div>
+        <div><i class="bi bi-arrow-right-circle"></i> <span class="login-link" onclick="redirectToLogin()">Login as staff for additional features</span></div>
+      `;
+      
+      // Show only the kiosk interface for guests
+      displayInterfaces('guest', false); // false = not authenticated
+    }
+    
+    function displayUserInfo(user, userData) {
+      const welcomeMessage = document.getElementById('welcomeMessage');
+      const userInfo = document.getElementById('userInfo');
+      const userRoleBadge = document.getElementById('userRoleBadge');
+      const userRoleDisplay = document.getElementById('userRoleDisplay');
+      const logoutBtn = document.getElementById('logoutBtn');
+      
+      // Show logout button for authenticated users
+      logoutBtn.style.display = 'block';
+      userRoleBadge.style.display = 'flex';
+      
+      // Get user details
+      const role = userData.role || userData.accessLevel || 'customer';
+      const name = userData.name || user.email;
+      const email = user.email;
+      const department = userData.departmentDisplay || userData.department || 'No department';
+      const designation = userData.designation || 'User';
+      
+      welcomeMessage.textContent = `Welcome, ${name}`;
+      userInfo.innerHTML = `
+        <div><i class="bi bi-envelope"></i> ${email}</div>
+        <div><i class="bi bi-building"></i> ${department}</div>
+        <div><i class="bi bi-person-badge"></i> ${designation}</div>
+      `;
+      
+      // Show role badge
+      userRoleBadge.classList.remove('d-none');
+      userRoleDisplay.textContent = role.replace('_', ' ').toUpperCase();
+      
+      // Set badge color based on role
+      const roleColors = {
+        'admin': 'bg-danger',
+        'HOD': 'bg-warning text-dark',
+        'serving_officer': 'bg-success',
+        'officer': 'bg-success',
+        'developer': 'bg-info',
+        'customer': 'bg-secondary',
+        'guest': 'bg-secondary'
+      };
+      
+      userRoleBadge.className = `user-badge ${roleColors[role] || 'bg-secondary'}`;
+    }
+    
+    function displayInterfaces(userRole, isAuthenticated = false) {
+      const interfacesGrid = document.getElementById('interfacesGrid');
+      interfacesGrid.innerHTML = '';
+      
+      console.log('Displaying interfaces for role:', userRole, 'Authenticated:', isAuthenticated);
+      
+      // Filter interfaces based on user role and authentication status
+      const accessibleInterfaces = Object.values(interfaces)
+        .filter(interface => {
+          // For guests, only show interfaces that don't require auth (kiosk only)
+          if (!isAuthenticated) {
+            return !interface.requiresAuth; // Only show non-auth interfaces for guests
+          }
+          
+          // For authenticated users, check role-based access
+          const hasAccess = interface.roles.includes(userRole);
+          
+          console.log(`Interface ${interface.id}: ${hasAccess ? 'Access granted' : 'Access denied'}`);
+          return hasAccess;
+        });
+      
+      console.log('Accessible interfaces:', accessibleInterfaces);
+      
+      if (accessibleInterfaces.length === 0) {
+        interfacesGrid.innerHTML = `
+          <div class="col-12">
+            <div class="alert alert-warning">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              No interfaces available for your access level. Please contact administrator.
+            </div>
+          </div>
+        `;
+        return;
+      }
+      
+      // Display accessible interfaces
+      accessibleInterfaces.forEach(interface => {
+        const col = document.createElement('div');
+        col.className = 'col-md-6 col-lg-3';
+        
+        // Special styling for guest access
+        const isGuestInterface = !isAuthenticated && !interface.requiresAuth;
+        const buttonClass = isGuestInterface ? 'guest-btn' : 'btn-access';
+        const buttonIcon = isGuestInterface ? 'bi-arrow-right-circle' : 'bi-box-arrow-up-right';
+        const buttonText = isGuestInterface ? 'Access as Guest' : 'Access Interface';
+        const roleBadgeText = isGuestInterface ? 
+          'GUEST ACCESS' : 
+          interface.roles.map(r => r.replace('_', ' ').toUpperCase()).join(', ');
+        
+        col.innerHTML = `
+          <div class="interface-card">
+            <div class="role-badge">
+              ${roleBadgeText}
+            </div>
+            <div class="card-icon">
+              <i class="bi ${interface.icon}"></i>
+            </div>
+            <h4 class="mb-3">${interface.title}</h4>
+            <p class="text-muted">${interface.description}</p>
+            <button onclick="navigateTo('${interface.id}')" 
+                    class="btn ${buttonClass}">
+              <i class="bi ${buttonIcon} me-2"></i>
+              ${buttonText}
+            </button>
+          </div>
+        `;
+        
+        interfacesGrid.appendChild(col);
+      });
+      
+      // If user is not authenticated, show login option as a separate card
+      if (!isAuthenticated) {
+        const loginCol = document.createElement('div');
+        loginCol.className = 'col-md-6 col-lg-3';
+        
+        loginCol.innerHTML = `
+          <div class="interface-card">
+            <div class="role-badge">
+              STAFF ACCESS
+            </div>
+            <div class="card-icon">
+              <i class="bi bi-person-check"></i>
+            </div>
+            <h4 class="mb-3">Staff Login</h4>
+            <p class="text-muted">Login with your ORPP credentials to access additional features and interfaces</p>
+            <button onclick="redirectToLogin()" 
+                    class="btn btn-access">
+              <i class="bi bi-box-arrow-in-right me-2"></i>
+              Staff Login
+            </button>
+          </div>
+        `;
+        
+        interfacesGrid.appendChild(loginCol);
+      }
+    }
+    
+    function navigateTo(interfaceId) {
+      console.log('Navigating to interface:', interfaceId);
+      
+      const interface = interfaces[interfaceId];
+      if (!interface) {
+        console.error('Interface not found:', interfaceId);
+        return;
+      }
+      
+      // For authenticated users going to secured interfaces, add from=dashboard parameter
+      // For guest access to kiosk, add from=dashboard parameter to track the flow
+      let finalUrl = interface.url;
+      
+      if (interface.requiresAuth) {
+        // Secured interface - always add from=dashboard
+        finalUrl = interface.url.includes('?') ? 
+          interface.url + '&from=dashboard' : 
+          interface.url + '?from=dashboard';
+      } else if (interfaceId === 'kiosk') {
+        // Kiosk interface - add from=dashboard for tracking
+        finalUrl = interface.url.includes('?') ? 
+          interface.url + '&from=dashboard' : 
+          interface.url + '?from=dashboard';
+      }
+      
+      console.log('Final URL:', finalUrl);
+      window.location.href = finalUrl;
+    }
+    
+    function redirectToLogin() {
+      console.log('Redirecting to login...');
+      
+      // Clear any existing session data
+      sessionStorage.clear();
+      
+      // Store current URL to redirect back after login
+      const currentUrl = window.location.href;
+      sessionStorage.setItem('redirectAfterLogin', currentUrl);
+      console.log('Stored redirect URL:', currentUrl);
+      
+      // Set a flag to show login form directly on index.html
+      localStorage.setItem('forceLogin', 'true');
+      
+      // Redirect to index.html with explicit login parameters
+      window.location.href = 'index.html?mode=login&source=dashboard&redirect=' + encodeURIComponent(currentUrl);
+    }
+    
+    // Logout functionality
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      auth.signOut().then(() => {
+        console.log('User logged out successfully');
+        // Clear all storage
+        sessionStorage.clear();
+        localStorage.removeItem('forceLogin');
+        // Reload the dashboard to show guest interface
+        window.location.href = 'dashboard.html';
+      }).catch((error) => {
+        console.error('Logout error:', error);
+      });
+    });
+    
+    // Keyboard shortcuts for power users
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.altKey) {
+        switch(e.key) {
+          case '1':
+            navigateTo('kiosk');
+            break;
+          case '2':
+            navigateTo('admin');
+            break;
+          case '3':
+            navigateTo('developer');
+            break;
+          case '4':
+            navigateTo('officer');
+            break;
+          case 'l':
+            redirectToLogin();
+            break;
+          case 'g':
+            // Force guest mode (for testing)
+            if (auth.currentUser) {
+              auth.signOut().then(() => {
+                window.location.reload();
+              });
+            }
+            break;
+        }
+      }
+    });
+    
+    // Prevent back button navigation to secured interfaces
+    window.addEventListener('popstate', function(event) {
+      console.log('Back/Forward button pressed');
+      
+      // If user tries to go back to a secured interface from browser history,
+      // check if they're still authenticated
+      const currentPath = window.location.pathname;
+      const securedPaths = ['/admin.html', '/officer.html', '/developer.html'];
+      
+      if (securedPaths.some(path => currentPath.includes(path))) {
+        // Check authentication
+        const user = auth.currentUser;
+        if (!user) {
+          // Not authenticated - redirect to dashboard
+          console.log('User not authenticated, redirecting to dashboard');
+          window.location.href = 'dashboard.html';
+        }
+      }
+    });
+    
+    // Replace history state to prevent direct back navigation
+    history.replaceState({ page: 'dashboard', timestamp: Date.now() }, '', 'dashboard.html');
+    
+    // Auto-refresh user data every 5 minutes
+    setInterval(() => {
+      const user = auth.currentUser;
+      if (user) {
+        user.reload().then(() => {
+          console.log('User token refreshed');
+        }).catch((error) => {
+          console.error('Token refresh error:', error);
+        });
+      }
+    }, 300000);
+    
+    // Display helpful message about keyboard shortcuts for authenticated users
+    setTimeout(() => {
+      const user = auth.currentUser;
+      if (user) {
+        console.log('Keyboard shortcuts: Ctrl+Alt+1-4 for interfaces, Ctrl+Alt+L for login, Ctrl+Alt+G for guest mode');
+      }
+    }, 2000);
+  </script>
+</body>
+</html>

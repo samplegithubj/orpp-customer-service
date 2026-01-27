@@ -658,6 +658,10 @@
 
         // Regional Field Services Officers
         const regionalOfficers = {
+            'HQ': [
+                { name: 'Joshua Ngala Ouma', email: 'jngala@orpp.or.ke' },
+                { name: 'Lucy Kemunto Nyagwoka', email: 'lnyagwoka@orpp.or.ke' }
+            ],
             'Mombasa': [
                 { name: 'Chinyavu Tom Kadenge', email: 'ckadenge@orpp.or.ke' },
                 { name: 'Joseph Kitsango Raya', email: 'jraya@orpp.or.ke' },
@@ -793,8 +797,8 @@
             
             let officers = [];
             
-            if (department === 'Field Services Coordination' && region && region !== 'HQ') {
-                // For Field Services in regions, use region-based officers
+            if (department === 'Field Services Coordination' && region) {
+                // For Field Services, use region-based officers (including HQ)
                 officers = regionalOfficers[region] || [];
             } else if (department && departmentOfficers[department]) {
                 // For HQ departments, use department-based officers
@@ -1541,7 +1545,8 @@
                     </td>
                     <td>${user.email}</td>
                     <td>${formatDepartmentWithRegion(user.department, user.region)}</td>
-                    <td>${user.region || '-'}</td>
+                    <!-- CHANGED: Display "HQ" instead of "-" for HQ region -->
+                    <td>${user.region || (user.department === 'Field Services Coordination' ? 'HQ' : 'HQ')}</td>
                     <td>
                         <span class="badge ${getRoleBadgeClass(user.role)}">${formatRole(user.role)}</span>
                     </td>
@@ -1750,7 +1755,8 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label"><strong>Region</strong></label>
-                        <p class="form-control-plaintext">${user.region || 'N/A'}</p>
+                        <!-- CHANGED: Display "HQ" instead of "N/A" for HQ region -->
+                        <p class="form-control-plaintext">${user.region || (user.department === 'Field Services Coordination' ? 'HQ' : 'HQ')}</p>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label"><strong>Role</strong></label>

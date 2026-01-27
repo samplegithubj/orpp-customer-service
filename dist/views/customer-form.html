@@ -1,0 +1,201 @@
+<div class="form-container" style="max-width: 900px; margin: 0 auto; background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.08);">
+  <form id="customerForm" class="needs-validation" novalidate>
+    <!-- ID Search Section (Always visible) -->
+    <div class="form-section active" id="idSearchSection">
+      <div class="row g-3">
+        <!-- ID No + Search Button -->
+        <div class="col-md-8">
+          <label for="idNo" class="form-label">ID No / Passport *</label>
+          <input id="idNo" name="idNo" class="form-control" required>
+          <div class="invalid-feedback">Please enter ID number.</div>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+          <button type="button" id="searchBtn" class="btn w-100" style="background: var(--secondary); border: none;">Search</button>
+        </div>
+        <div class="col-12">
+          <small id="lookupResult" class="lookup-result"></small>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Customer Details Section (Hidden until search) -->
+    <div class="form-section" id="customerDetailsSection">
+      <div class="row g-3">
+        <!-- Name -->
+        <div class="col-md-6">
+          <label for="name" class="form-label">Full Name *</label>
+          <input id="name" name="name" class="form-control" required>
+          <div class="invalid-feedback">Please enter your name.</div>
+        </div>
+
+        <!-- Phone -->
+        <div class="col-md-6">
+          <label for="phoneNumber" class="form-label">Phone Number *</label>
+          <input id="phoneNumber" name="phoneNumber" type="tel" class="form-control"
+                 pattern="^(?:\+254|0)\d{9}$" placeholder="+254712345678" required>
+          <div class="invalid-feedback">Enter valid Kenyan number.</div>
+        </div>
+
+        <!-- HQ/Region -->
+        <div class="col-md-6">
+          <label for="hqRegion" class="form-label">HQ / Region *</label>
+          <select id="hqRegion" name="hqRegion" class="form-select" required>
+            <option value="">Select</option>
+            <option>HQ</option>
+            <option>Mombasa</option>
+            <option>Machakos</option>
+            <option>Isiolo</option>
+            <option>Nakuru</option>
+            <option>Uasin Gishu</option>
+            <option>Nyahururu</option>
+            <option>Garissa</option>
+            <option>Kilifi</option>
+            <option>Nyeri</option>
+            <option>Kisumu</option>
+            <option>Trans-Nzoia</option>
+            <option>Bungoma</option>
+          </select>
+          <div class="invalid-feedback">Select HQ/Region.</div>
+        </div>
+
+        <!-- Floor (Only for HQ) -->
+        <div class="col-md-6 floor-group" id="floorGroup" style="display: none;">
+          <label for="floor" class="form-label">Floor *</label>
+          <select id="floor" name="floor" class="form-select" required>
+            <option value="">Select Floor</option>
+            <option>1st Floor</option>
+            <option>2nd Floor</option>
+            <option>4th Floor</option>
+          </select>
+        </div>
+
+        <!-- Department -->
+        <div class="col-md-6">
+          <label for="department" class="form-label">Department *</label>
+          <select id="department" name="department" class="form-select" required>
+            <option value="">Select Department</option>
+            <option>Accounting Services</option>
+            <option>Administration</option>
+            <option>Assistant Registrar of Political Parties</option>
+            <option>Compliance</option>
+            <option>Corporate Communications</option>
+            <option>Field Services Coordination</option>
+            <option>Finance & Political Parties Fund</option>
+            <option>Human Resource Management</option>
+            <option>ICT</option>
+            <option>Internal Audit & Assurance</option>
+            <option>Legal & Advisory Services</option>
+            <option>Partnerships & Resource Mobilization</option>
+            <option>Planning & Research</option>
+            <option>Political Parties Capacity Building</option>
+            <option>Records Management</option>
+            <option>Registration</option>
+            <option>Registrar of Political Parties</option>
+            <option>Supply Chain Management</option>
+          </select>
+          <div class="invalid-feedback">Select department.</div>
+        </div>
+
+        <!-- Person to See (Only for HQ) -->
+        <div class="col-md-6 person-group" id="personGroup" style="display: none;">
+          <label for="personToSee" class="form-label">Person to See *</label>
+          <div class="person-dropdown-container">
+            <input type="text" id="personToSee" name="personToSee" class="form-control" 
+                   placeholder="Start typing or click to select" autocomplete="off" required>
+            <div id="personDropdown" class="person-dropdown"></div>
+          </div>
+          <div class="invalid-feedback">Please select a person to see.</div>
+        </div>
+
+        <!-- Reason for Visit -->
+        <div class="col-12">
+          <label for="reasonForVisit" class="form-label">Reason for Visit *</label>
+          <select id="reasonForVisit" name="reasonForVisit" class="form-select" required>
+            <option value="">Select reason</option>
+            <option>Checking membership status</option>
+            <option>Registration process</option>
+            <option>Follow-up on correspondence</option>
+            <option>Request for clarification</option>
+            <option>Invoice delivery</option>
+            <option>Letter/Document delivery</option>
+            <option>Submission of party documents</option>
+            <option>Pick a Letter</option>
+            <option>Other</option>
+          </select>
+          <div class="invalid-feedback">Select reason.</div>
+        </div>
+
+        <!-- Other Reason -->
+        <div class="col-12 d-none" id="otherReasonContainer">
+          <label for="otherReason" class="form-label">Please specify</label>
+          <input id="otherReason" name="otherReason" class="form-control" placeholder="Type your reason...">
+          <div class="invalid-feedback">Reason cannot be "Personal".</div>
+        </div>
+
+        <!-- Individual or Team/Group -->
+        <div class="col-md-6">
+          <label for="visitType" class="form-label">Visit Type *</label>
+          <select id="visitType" name="visitType" class="form-select" required>
+            <option value="">Select Type</option>
+            <option value="Individual">Individual</option>
+            <option value="Team/Group">Team/Group</option>
+          </select>
+          <div class="invalid-feedback">Select visit type.</div>
+        </div>
+
+        <!-- Group Size (Only for Team/Group) -->
+        <div class="col-md-6 group-size-group" id="groupSizeGroup" style="display: none;">
+          <label for="groupSize" class="form-label">Number of People *</label>
+          <input type="number" id="groupSize" name="groupSize" class="form-control" min="2" max="50" placeholder="Enter number">
+          <div class="invalid-feedback">Enter number of people (2-50).</div>
+        </div>
+
+        <!-- Ticket Number Dropdown -->
+        <div class="col-md-6">
+          <label for="ticketNumber" class="form-label">Ticket Number *</label>
+          <select id="ticketNumber" name="ticketNumber" class="form-select ticket-dropdown" required>
+            <option value="">Select Ticket</option>
+          </select>
+          <div class="invalid-feedback">Select a ticket number.</div>
+        </div>
+
+        <!-- Consent -->
+        <div class="col-12">
+          <h5 class="mt-4">Consent</h5>
+          <p class="text-muted">I hereby consent to the collection and processing of my personal information by the Office of the Registrar of Political Parties (ORPP) for official use to improve our service delivery measures including obtaining feedback, and maintenance of customer records in accordance with the Data Protection Act Cap 411C. 
+          <br>  The customer information will be treated with utmost confidentiality and used solely for the stated purposes.</p>
+          <div class="form-check">
+            <input id="consentGiven" name="consentGiven" type="checkbox" class="form-check-input" required>
+            <label for="consentGiven" class="form-check-label">I consent</label>
+            <div class="invalid-feedback">Consent is required.</div>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="col-12 mt-4">
+          <button id="submitBtn" class="btn w-100" style="background: var(--primary); border: none; color: white;" type="submit">Submit & Print Ticket</button>
+          <button type="button" id="backToSearchBtn" class="btn btn-secondary w-100 mt-2">Back to ID Search</button>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Confirmation Modal -->
+<div id="confirmationModal" class="modal fade" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body text-center">
+        <h2 class="text-success mb-3">Thank You!</h2>
+        <p>Your ticket has been recorded.</p>
+        <div class="ticket-no mb-3" style="font-size: 2.2rem; font-weight: bold; color: var(--primary); background: #e3f2fd; border: 2px dashed var(--primary); border-radius: 12px; padding: 1rem;" id="finalTicketNo">TICKET #?</div>
+        <button id="doneBtn" class="btn" style="background: var(--primary); border: none; color: white;">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // This script will be loaded when the customer form is initialized
+  console.log('Customer form loaded');
+</script>

@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ORPP Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        /* Admin-specific styles */
+        .kpi-tile {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            border: 1px solid #dee2e6;
+            transition: transform 0.2s;
+        }
+        .kpi-tile:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .kpi-tile strong {
+            display: block;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        .kpi-tile p {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin: 5px 0 0;
+            color: #1A56DB;
+        }
+        .status-pending { background-color: #ffc107; color: #000; }
+        .status-served { background-color: #198754; color: #fff; }
+        .status-transferred { background-color: #0dcaf0; color: #000; }
+        .row-pending { background-color: #fff8e1; }
+        .row-served { background-color: #e8f5e9; }
+        .row-transferred { background-color: #e3f2fd; }
+        .section-divider {
+            border-bottom: 2px solid #1A56DB;
+            padding-bottom: 8px;
+            margin-bottom: 20px;
+            color: #1A56DB;
+        }
+        .modal-label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        .modal-value {
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            min-height: 38px;
+        }
+        .rating-poor { color: #dc3545; }
+        .rating-fair { color: #fd7e14; }
+        .rating-good { color: #20c997; }
+        .rating-excellent { color: #198754; }
+        
+        /* Interface Tabs */
+        .interface-tabs {
+            border-bottom: 2px solid #dee2e6;
+            margin-bottom: 20px;
+        }
+        .interface-tab {
+            padding: 10px 20px;
+            border: none;
+            background: none;
+            color: #666;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .interface-tab:hover {
+            color: #1A56DB;
+        }
+        .interface-tab.active {
+            color: #1A56DB;
+            border-bottom-color: #1A56DB;
+            background-color: rgba(26, 86, 219, 0.05);
+        }
+        
+        /* Table styles */
+        .table-responsive {
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #dee2e6;
+        }
+        .table-hover tbody tr:hover {
+            background-color: rgba(26, 86, 219, 0.05);
+        }
+        
+        /* Card styles */
+        .card {
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .card-header {
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            font-weight: 600;
+        }
+        
+        /* Loading states */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        .loading:before {
+            content: "";
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #1A56DB;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Chart containers */
+        .chart-container {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            height: 300px;
+        }
+        
+        /* Admin header */
+        .admin-header {
+            background: linear-gradient(135deg, #1A56DB 0%, #0d3a9c 100%);
+            color: white;
+            padding: 20px 0;
+            margin-bottom: 30px;
+        }
+        
+        /* QR rating badge */
+        .qr-rating-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <!-- Admin Header -->
+    <div class="admin-header">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h3><i class="bi bi-shield-check"></i> ORPP Admin Dashboard</h3>
+                    <p class="mb-0">Customer Service Management System</p>
+                </div>
+                <div>
+                    <span id="bannerAdminEmail" class="me-3"></span>
+                    <button id="logoutBtn" class="btn btn-light">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Login Section -->
+        <div id="authSection">
+            <div class="row justify-content-center">
+                <div class="col-md-6 col-lg-5">
+                    <div class="card shadow-lg">
+                        <div class="card-body p-5">
+                            <div class="text-center mb-4">
+                                <div class="bg-primary rounded-circle d-inline-flex p-3 mb-3">
+                                    <i class="bi bi-shield-lock text-white" style="font-size: 2rem;"></i>
+                                </div>
+                                <h4 class="card-title">Admin Login</h4>
+                                <p class="text-muted">Enter your credentials to access the admin dashboard</p>
+                            </div>
+                            
+                            <form id="loginForm">
+                                <div class="mb-3">
+                                    <label for="email" class="form-label">Email Address</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                        <input type="email" class="form-control" id="email" 
+                                               placeholder="admin@orpp.or.ke" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-4">
+                                    <label for="password" class="form-label">Password</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-key"></i></span>
+                                        <input type="password" class="form-control" id="password" 
+                                               placeholder="Enter password" required>
+                                    </div>
+                                </div>
+                                
+                                <button type="submit" class="btn btn-primary w-100 py-2">
+                                    <i class="bi bi-box-arrow-in-right me-2"></i> Sign In
+                                </button>
+                                
+                                <div class="text-center mt-4">
+                                    <small class="text-muted">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Access requires admin privileges
+                                    </small>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div id="dashboard" class="d-none">
+            <!-- Interface Tabs -->
+            <div class="interface-tabs">
+                <div class="d-flex flex-wrap">
+                    <button class="interface-tab active" data-interface="customers">
+                        <i class="bi bi-people me-2"></i> Customer Entries
+                    </button>
+                    <button class="interface-tab" data-interface="analytics">
+                        <i class="bi bi-graph-up me-2"></i> Analytics
+                    </button>
+                    <button class="interface-tab" data-interface="ratings">
+                        <i class="bi bi-qr-code me-2"></i> QR Ratings
+                    </button>
+                    <button class="interface-tab" data-interface="officer">
+                        <i class="bi bi-person-gear me-2"></i> Serving Officer
+                    </button>
+                </div>
+            </div>
+
+            <!-- Customer Entries Interface -->
+            <div id="customersInterface" class="interface-section">
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-people me-2"></i> Customer Entries</h5>
+                        <button class="btn btn-sm btn-outline-primary" onclick="loadEntries()">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <!-- Search and Filter -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="search" 
+                                           placeholder="Search by name, ID, ticket...">
+                                    <button class="btn btn-primary" onclick="performSearch()">
+                                        <i class="bi bi-search"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <select class="form-select" id="filter">
+                                    <option value="All">All Status</option>
+                                    <option value="Today">Today</option>
+                                    <option value="Pending">Pending</option>
+                                    <option value="Served">Served</option>
+                                    <option value="Transferred">Transferred</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-outline-secondary w-100" onclick="clearSearch()">
+                                    <i class="bi bi-x-circle"></i> Clear
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Search Info -->
+                        <div id="searchInfo" class="mb-2 d-none">
+                            <small class="text-muted">
+                                <i class="bi bi-info-circle"></i> 
+                                Showing results for: <span id="searchTermDisplay"></span>
+                            </small>
+                        </div>
+
+                        <!-- Loading -->
+                        <div id="loading" class="text-center d-none">
+                            <div class="spinner-border text-primary"></div>
+                            <p class="mt-2">Loading customer entries...</p>
+                        </div>
+
+                        <!-- Table -->
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Ticket No.</th>
+                                        <th>Date</th>
+                                        <th>Time</th>
+                                        <th>Name</th>
+                                        <th>ID No</th>
+                                        <th>Department</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="entriesTable">
+                                    <!-- Entries loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics Interface -->
+            <div id="analyticsInterface" class="interface-section d-none">
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="kpi-tile">
+                            <strong>Total Entries</strong>
+                            <p id="kpiTotal">0</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="kpi-tile">
+                            <strong>Pending</strong>
+                            <p id="kpiPending">0</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="kpi-tile">
+                            <strong>Served Today</strong>
+                            <p id="kpiServedToday">0</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="kpi-tile">
+                            <strong>Avg Rating</strong>
+                            <p id="kpiAvgRating">0.0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">Daily Trends</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="dailyTrendChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="mb-0">Department Distribution</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="departmentChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Report Generation -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h6 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>Generate Report</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Start Date</label>
+                                <input type="date" class="form-control" id="startDate">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">End Date</label>
+                                <input type="date" class="form-control" id="endDate">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Format</label>
+                                <select class="form-select" id="reportFormat">
+                                    <option value="csv">CSV</option>
+                                    <option value="pdf">PDF</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <button class="btn btn-primary w-100" onclick="generateReport()">
+                                    <i class="bi bi-download me-2"></i>Download Report
+                                </button>
+                            </div>
+                        </div>
+                        <div id="reportOutput" class="mt-3"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QR Ratings Interface -->
+            <div id="ratingsInterface" class="interface-section d-none">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-qr-code me-2"></i>QR Code Customer Ratings</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <input type="text" class="form-control" id="qrSearch" 
+                                       placeholder="Search ratings...">
+                            </div>
+                            <div class="col-md-3">
+                                <select class="form-select" id="qrRatingFilter">
+                                    <option value="all">All Ratings</option>
+                                    <option value="5">Excellent (5)</option>
+                                    <option value="4">Good (4)</option>
+                                    <option value="2-3">Fair (2-3)</option>
+                                    <option value="1">Poor (1)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-primary w-100" onclick="loadQrRatings()">
+                                    <i class="bi bi-filter"></i> Apply
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="qrRatingsContainer">
+                            <!-- Ratings loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Serving Officer Interface -->
+            <div id="officerInterface" class="interface-section d-none">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-person-gear me-2"></i>Serving Officer Dashboard</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-4">
+                            <div class="col-md-3">
+                                <div class="kpi-tile">
+                                    <strong>Pending</strong>
+                                    <p id="pendingCount">0</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="kpi-tile">
+                                    <strong>Served Today</strong>
+                                    <p id="servedTodayCount">0</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="kpi-tile">
+                                    <strong>Transferred</strong>
+                                    <p id="transferredCount">0</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="kpi-tile">
+                                    <strong>Total Handled</strong>
+                                    <p id="totalHandledCount">0</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="assignmentsContainer">
+                            <!-- Assignments loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Edit Customer Modal -->
+    <div class="modal fade" id="detailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Customer Entry</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="editId">
+                    
+                    <h6 class="section-divider">Customer Information</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="modal-label">Ticket No.</label>
+                            <p id="editTicketNo" class="modal-value"></p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="modal-label">Name</label>
+                            <p id="editName" class="modal-value"></p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="modal-label">ID No</label>
+                            <p id="editIdNo" class="modal-value"></p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="modal-label">Phone Number</label>
+                            <p id="editPhoneNumber" class="modal-value"></p>
+                        </div>
+                    </div>
+
+                    <h6 class="section-divider">Service Details</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label">Department</label>
+                            <select class="form-select" id="editDepartment">
+                                <option value="ICT">ICT</option>
+                                <option value="Registration">Registration</option>
+                                <option value="Compliance">Compliance</option>
+                                <option value="Finance">Finance</option>
+                                <option value="Legal">Legal</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" id="editStatus">
+                                <option value="Pending">Pending</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Served">Served</option>
+                                <option value="Transferred">Transferred</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Reason for Visit</label>
+                            <textarea class="form-control" id="editReasonForVisit" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Time Out</label>
+                            <input type="time" class="form-control" id="editTimeOut">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Service Rating</label>
+                            <select class="form-select" id="editServiceRating">
+                                <option value="">No Rating</option>
+                                <option value="1">1 - Poor</option>
+                                <option value="2">2 - Fair</option>
+                                <option value="3">3 - Fair</option>
+                                <option value="4">4 - Good</option>
+                                <option value="5">5 - Excellent</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Officer Remarks</label>
+                            <textarea class="form-control" id="editOfficerRemarks" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" onclick="deleteEntry()">Delete</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="saveEdit()">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyBQXkCkRrlb8uXuOlfvliabCmoocF18zHw",
+            authDomain: "orpp-customer-service.firebaseapp.com",
+            projectId: "orpp-customer-service",
+            storageBucket: "orpp-customer-service.firebasestorage.app",
+            messagingSenderId: "945235769891",
+            appId: "1:945235769891:web:60a0c68884f88a4c154f96"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // Global variables
+        let currentInterface = 'customers';
+        let dailyTrendChart = null;
+        let departmentChart = null;
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeInterface();
+            checkAuthState();
+        });
+
+        // Check authentication state
+        function checkAuthState() {
+            auth.onAuthStateChanged(user => {
+                if (user) {
+                    // Check if user is admin (you might want to add proper admin check)
+                    console.log('Admin user logged in:', user.email);
+                    showDashboard(user);
+                    loadData();
+                } else {
+                    showLogin();
+                }
+            });
+        }
+
+        // Show login screen
+        function showLogin() {
+            document.getElementById('authSection').classList.remove('d-none');
+            document.getElementById('dashboard').classList.add('d-none');
+        }
+
+        // Show dashboard
+        function showDashboard(user) {
+            document.getElementById('authSection').classList.add('d-none');
+            document.getElementById('dashboard').classList.remove('d-none');
+            document.getElementById('bannerAdminEmail').textContent = user.email;
+        }
+
+        // Login form handler
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+                // Success handled by auth state change
+            } catch (error) {
+                alert('Login failed: ' + error.message);
+            }
+        });
+
+        // Logout handler
+        document.getElementById('logoutBtn').addEventListener('click', async function() {
+            try {
+                await auth.signOut();
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        });
+
+        // Initialize interface tabs
+        function initializeInterface() {
+            // Tab click handlers
+            document.querySelectorAll('.interface-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const interfaceName = this.getAttribute('data-interface');
+                    switchInterface(interfaceName);
+                });
+            });
+
+            // Filter change handler
+            document.getElementById('filter').addEventListener('change', loadEntries);
+            
+            // Search input handler
+            document.getElementById('search').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') performSearch();
+            });
+        }
+
+        // Switch between interfaces
+        function switchInterface(interfaceName) {
+            // Update active tab
+            document.querySelectorAll('.interface-tab').forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.getAttribute('data-interface') === interfaceName) {
+                    tab.classList.add('active');
+                }
+            });
+
+            // Show/hide interfaces
+            document.querySelectorAll('.interface-section').forEach(section => {
+                section.classList.add('d-none');
+            });
+            document.getElementById(interfaceName + 'Interface').classList.remove('d-none');
+
+            // Load data for the interface
+            switch(interfaceName) {
+                case 'customers':
+                    loadEntries();
+                    break;
+                case 'analytics':
+                    loadAnalytics();
+                    break;
+                case 'ratings':
+                    loadQrRatings();
+                    break;
+                case 'officer':
+                    loadOfficerAssignments();
+                    break;
+            }
+
+            currentInterface = interfaceName;
+        }
+
+        // Load all data initially
+        function loadData() {
+            loadEntries();
+            loadAnalytics();
+            loadQrRatings();
+            loadOfficerAssignments();
+        }
+
+        // ========== CUSTOMER ENTRIES ==========
+        async function loadEntries() {
+            showLoading('entriesTable', 'Loading customer entries...');
+            
+            try {
+                let query = db.collection('customerEntries');
+                const filter = document.getElementById('filter').value;
+                
+                if (filter === 'Today') {
+                    const today = new Date().toISOString().split('T')[0];
+                    query = query.where('date', '==', today);
+                } else if (filter !== 'All') {
+                    query = query.where('status', '==', filter);
+                }
+                
+                const snapshot = await query.get();
+                displayEntries(snapshot.docs);
+            } catch (error) {
+                console.error('Error loading entries:', error);
+                document.getElementById('entriesTable').innerHTML = `
+                    <tr><td colspan="9" class="text-center text-danger">Error loading entries</td></tr>
+                `;
+            }
+        }
+
+        function displayEntries(docs) {
+            const tbody = document.getElementById('entriesTable');
+            if (!tbody) return;
+            
+            if (docs.length === 0) {
+                tbody.innerHTML = `
+                    <tr><td colspan="9" class="text-center text-muted">No customer entries found</td></tr>
+                `;
+                return;
+            }
+            
+            let html = '';
+            docs.forEach((doc, index) => {
+                const data = doc.data();
+                const statusClass = data.status === 'Pending' ? 'status-pending' : 
+                                 data.status === 'Served' ? 'status-served' : 'status-transferred';
+                const rowClass = data.status === 'Pending' ? 'row-pending' : 
+                               data.status === 'Served' ? 'row-served' : 'row-transferred';
+                
+                html += `
+                    <tr class="${rowClass}">
+                        <td>${index + 1}</td>
+                        <td>#${String(data.ticketNumber || '').padStart(2, '0')}</td>
+                        <td>${data.date || ''}</td>
+                        <td>${data.timeIn || ''}</td>
+                        <td>${data.name || ''}</td>
+                        <td>${data.idNo || ''}</td>
+                        <td>${data.department || ''}</td>
+                        <td><span class="badge ${statusClass}">${data.status || 'Pending'}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="openEditModal('${doc.id}')">
+                                <i class="bi bi-pencil"></i> Edit
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+        }
+
+        // ========== ANALYTICS ==========
+        async function loadAnalytics() {
+            try {
+                const snapshot = await db.collection('customerEntries').get();
+                const entries = snapshot.docs.map(doc => doc.data());
+                
+                // Update KPIs
+                const total = entries.length;
+                const pending = entries.filter(e => e.status === 'Pending').length;
+                const today = new Date().toISOString().split('T')[0];
+                const servedToday = entries.filter(e => e.date === today && e.status === 'Served').length;
+                
+                // Calculate average rating
+                const ratedEntries = entries.filter(e => e.serviceRating);
+                const avgRating = ratedEntries.length > 0 ? 
+                    (ratedEntries.reduce((sum, e) => sum + parseInt(e.serviceRating), 0) / ratedEntries.length).toFixed(1) : '0.0';
+                
+                document.getElementById('kpiTotal').textContent = total;
+                document.getElementById('kpiPending').textContent = pending;
+                document.getElementById('kpiServedToday').textContent = servedToday;
+                document.getElementById('kpiAvgRating').textContent = avgRating;
+                
+                // Update charts
+                updateCharts(entries);
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+            }
+        }
+
+        function updateCharts(entries) {
+            // Daily trend chart
+            const dailyData = {};
+            entries.forEach(entry => {
+                const date = entry.date;
+                if (date) dailyData[date] = (dailyData[date] || 0) + 1;
+            });
+            
+            const dates = Object.keys(dailyData).sort();
+            const counts = dates.map(date => dailyData[date]);
+            
+            renderDailyTrendChart(dates, counts);
+            
+            // Department chart
+            const deptData = {};
+            entries.forEach(entry => {
+                const dept = entry.department || 'Unknown';
+                deptData[dept] = (deptData[dept] || 0) + 1;
+            });
+            
+            const departments = Object.keys(deptData);
+            const deptCounts = departments.map(dept => deptData[dept]);
+            
+            renderDepartmentChart(departments, deptCounts);
+        }
+
+        // ========== QR RATINGS ==========
+        async function loadQrRatings() {
+            try {
+                const snapshot = await db.collection('customerRatings').get();
+                let ratings = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                
+                // Apply filters
+                const searchTerm = document.getElementById('qrSearch').value.toLowerCase();
+                const ratingFilter = document.getElementById('qrRatingFilter').value;
+                
+                if (searchTerm) {
+                    ratings = ratings.filter(r => 
+                        (r.comment && r.comment.toLowerCase().includes(searchTerm)) ||
+                        (r.idNo && r.idNo.toLowerCase().includes(searchTerm))
+                    );
+                }
+                
+                if (ratingFilter !== 'all') {
+                    if (ratingFilter === '2-3') {
+                        ratings = ratings.filter(r => r.rating === 2 || r.rating === 3);
+                    } else {
+                        const targetRating = parseInt(ratingFilter);
+                        ratings = ratings.filter(r => r.rating === targetRating);
+                    }
+                }
+                
+                displayQrRatings(ratings);
+            } catch (error) {
+                console.error('Error loading QR ratings:', error);
+            }
+        }
+
+        function displayQrRatings(ratings) {
+            const container = document.getElementById('qrRatingsContainer');
+            
+            if (ratings.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted py-4">No ratings found</div>';
+                return;
+            }
+            
+            let html = '';
+            ratings.forEach(rating => {
+                const ratingClass = getRatingClass(rating.rating);
+                const ratingText = getRatingText(rating.rating);
+                const date = rating.submittedAt ? 
+                    (typeof rating.submittedAt.toDate === 'function' ?
+                     rating.submittedAt.toDate().toLocaleDateString() :
+                     new Date(rating.submittedAt).toLocaleDateString()) : 'Unknown date';
+                
+                html += `
+                    <div class="rating-card ${ratingClass} mb-3">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="badge ${getRatingBadgeColor(rating.rating)} me-2">
+                                    ${rating.rating}/5 - ${ratingText}
+                                </span>
+                                <small class="text-muted">${date}</small>
+                            </div>
+                        </div>
+                        ${rating.idNo ? `<p class="mb-1 mt-2"><strong>ID:</strong> ${rating.idNo}</p>` : ''}
+                        ${rating.comment ? `
+                            <div class="mt-2">
+                                <strong>Comment:</strong>
+                                <p class="mb-0">${rating.comment}</p>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // ========== SERVING OFFICER ==========
+        async function loadOfficerAssignments() {
+            try {
+                const snapshot = await db.collection('customerEntries').get();
+                const entries = snapshot.docs.map(doc => doc.data());
+                
+                // Calculate stats
+                const pending = entries.filter(e => e.status === 'Pending').length;
+                const today = new Date().toISOString().split('T')[0];
+                const servedToday = entries.filter(e => e.date === today && e.status === 'Served').length;
+                const transferred = entries.filter(e => e.status === 'Transferred').length;
+                const totalHandled = entries.length;
+                
+                document.getElementById('pendingCount').textContent = pending;
+                document.getElementById('servedTodayCount').textContent = servedToday;
+                document.getElementById('transferredCount').textContent = transferred;
+                document.getElementById('totalHandledCount').textContent = totalHandled;
+                
+                // Display pending assignments
+                const pendingEntries = entries.filter(e => e.status === 'Pending');
+                displayAssignments(pendingEntries);
+            } catch (error) {
+                console.error('Error loading assignments:', error);
+            }
+        }
+
+        function displayAssignments(assignments) {
+            const container = document.getElementById('assignmentsContainer');
+            
+            if (assignments.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted py-4">No pending assignments</div>';
+                return;
+            }
+            
+            let html = '';
+            assignments.forEach((assignment, index) => {
+                html += `
+                    <div class="assignment-card mb-3">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6>${assignment.name || 'Customer'}</h6>
+                                <p class="mb-1"><strong>Ticket:</strong> #${String(assignment.ticketNumber || '').padStart(2, '0')}</p>
+                                <p class="mb-1"><strong>Department:</strong> ${assignment.department || 'Not specified'}</p>
+                                <p class="mb-0"><strong>Reason:</strong> ${assignment.reasonForVisit || 'Not specified'}</p>
+                            </div>
+                            <div class="text-end">
+                                <button class="btn btn-sm btn-success" onclick="quickServe('${assignment.ticketNumber}')">
+                                    <i class="bi bi-check-circle"></i> Mark Served
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // ========== MODAL FUNCTIONS ==========
+        async function openEditModal(id) {
+            try {
+                const doc = await db.collection('customerEntries').doc(id).get();
+                const data = doc.data();
+                
+                if (!data) {
+                    alert('Customer data not found');
+                    return;
+                }
+                
+                // Populate modal fields
+                document.getElementById('editId').value = id;
+                document.getElementById('editTicketNo').textContent = `#${String(data.ticketNumber || '').padStart(2, '0')}`;
+                document.getElementById('editName').textContent = data.name || '';
+                document.getElementById('editIdNo').textContent = data.idNo || '';
+                document.getElementById('editPhoneNumber').textContent = data.phoneNumber || '';
+                document.getElementById('editDepartment').value = data.department || '';
+                document.getElementById('editStatus').value = data.status || 'Pending';
+                document.getElementById('editReasonForVisit').value = data.reasonForVisit || '';
+                document.getElementById('editTimeOut').value = data.timeOut || '';
+                document.getElementById('editServiceRating').value = data.serviceRating || '';
+                document.getElementById('editOfficerRemarks').value = data.officerRemarks || '';
+                
+                // Show modal
+                new bootstrap.Modal(document.getElementById('detailModal')).show();
+            } catch (error) {
+                console.error('Error opening edit modal:', error);
+                alert('Error loading customer data');
+            }
+        }
+
+        async function saveEdit() {
+            const id = document.getElementById('editId').value;
+            
+            if (!id) {
+                alert('No customer selected');
+                return;
+            }
+            
+            const updateData = {
+                department: document.getElementById('editDepartment').value,
+                status: document.getElementById('editStatus').value,
+                reasonForVisit: document.getElementById('editReasonForVisit').value,
+                timeOut: document.getElementById('editTimeOut').value,
+                serviceRating: document.getElementById('editServiceRating').value,
+                officerRemarks: document.getElementById('editOfficerRemarks').value,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            
+            try {
+                await db.collection('customerEntries').doc(id).update(updateData);
+                
+                // Add audit entry
+                await db.collection('customerEntries').doc(id).update({
+                    auditHistory: firebase.firestore.FieldValue.arrayUnion({
+                        changedBy: auth.currentUser.email,
+                        changedAt: new Date().toISOString(),
+                        changes: updateData
+                    })
+                });
+                
+                alert('Changes saved successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('detailModal')).hide();
+                loadEntries();
+                loadAnalytics();
+            } catch (error) {
+                console.error('Error saving changes:', error);
+                alert('Error saving changes: ' + error.message);
+            }
+        }
+
+        async function deleteEntry() {
+            const id = document.getElementById('editId').value;
+            
+            if (!id || !confirm('Are you sure you want to delete this entry? This action cannot be undone.')) {
+                return;
+            }
+            
+            try {
+                await db.collection('customerEntries').doc(id).delete();
+                alert('Entry deleted successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('detailModal')).hide();
+                loadEntries();
+                loadAnalytics();
+            } catch (error) {
+                console.error('Error deleting entry:', error);
+                alert('Error deleting entry: ' + error.message);
+            }
+        }
+
+        async function quickServe(ticketNumber) {
+            if (!confirm('Mark this customer as served?')) return;
+            
+            try {
+                // Find the customer by ticket number
+                const snapshot = await db.collection('customerEntries')
+                    .where('ticketNumber', '==', ticketNumber)
+                    .get();
+                
+                if (snapshot.empty) {
+                    alert('Customer not found');
+                    return;
+                }
+                
+                const doc = snapshot.docs[0];
+                await doc.ref.update({
+                    status: 'Served',
+                    timeOut: new Date().toTimeString().slice(0, 5),
+                    serviceRating: document.getElementById('editServiceRating').value || '5',
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                
+                alert('Customer marked as served!');
+                loadOfficerAssignments();
+                loadEntries();
+                loadAnalytics();
+            } catch (error) {
+                console.error('Error marking as served:', error);
+                alert('Error marking customer as served');
+            }
+        }
+
+        // ========== SEARCH FUNCTIONS ==========
+        function performSearch() {
+            const searchTerm = document.getElementById('search').value.toLowerCase().trim();
+            
+            if (searchTerm) {
+                document.getElementById('searchInfo').classList.remove('d-none');
+                document.getElementById('searchTermDisplay').textContent = `"${searchTerm}"`;
+                filterEntries(searchTerm);
+            } else {
+                clearSearch();
+            }
+        }
+
+        async function filterEntries(searchTerm) {
+            showLoading('entriesTable', 'Searching...');
+            
+            try {
+                const snapshot = await db.collection('customerEntries').get();
+                const entries = snapshot.docs.filter(doc => {
+                    const data = doc.data();
+                    return (
+                        (data.name && data.name.toLowerCase().includes(searchTerm)) ||
+                        (data.idNo && data.idNo.toLowerCase().includes(searchTerm)) ||
+                        (data.ticketNumber && data.ticketNumber.toString().includes(searchTerm)) ||
+                        (data.reasonForVisit && data.reasonForVisit.toLowerCase().includes(searchTerm))
+                    );
+                });
+                
+                displayEntries(entries);
+            } catch (error) {
+                console.error('Error filtering entries:', error);
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('search').value = '';
+            document.getElementById('searchInfo').classList.add('d-none');
+            loadEntries();
+        }
+
+        // ========== REPORT GENERATION ==========
+        async function generateReport() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const format = document.getElementById('reportFormat').value;
+            
+            if (!startDate || !endDate) {
+                alert('Please select both start and end dates');
+                return;
+            }
+            
+            try {
+                const snapshot = await db.collection('customerEntries')
+                    .where('date', '>=', startDate)
+                    .where('date', '<=', endDate)
+                    .get();
+                
+                const entries = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                
+                if (entries.length === 0) {
+                    document.getElementById('reportOutput').innerHTML = `
+                        <div class="alert alert-warning">No data found for the selected period</div>
+                    `;
+                    return;
+                }
+                
+                if (format === 'csv') {
+                    generateCSVReport(entries, startDate, endDate);
+                } else if (format === 'pdf') {
+                    generatePDFReport(entries, startDate, endDate);
+                }
+                
+                document.getElementById('reportOutput').innerHTML = `
+                    <div class="alert alert-success">
+                        Report generated successfully! ${entries.length} records exported.
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Error generating report:', error);
+                document.getElementById('reportOutput').innerHTML = `
+                    <div class="alert alert-danger">Error generating report: ${error.message}</div>
+                `;
+            }
+        }
+
+        function generateCSVReport(entries, startDate, endDate) {
+            const headers = ['Ticket No', 'Date', 'Time In', 'Time Out', 'Name', 'ID No', 'Phone', 'Department', 'Reason', 'Status', 'Rating'];
+            
+            const rows = entries.map(entry => [
+                `#${String(entry.ticketNumber || '').padStart(2, '0')}`,
+                entry.date || '',
+                entry.timeIn || '',
+                entry.timeOut || '',
+                entry.name || '',
+                entry.idNo || '',
+                entry.phoneNumber || '',
+                entry.department || '',
+                entry.reasonForVisit || '',
+                entry.status || '',
+                entry.serviceRating || ''
+            ]);
+            
+            const csvContent = [headers, ...rows]
+                .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+                .join('\n');
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `ORPP_Report_${startDate}_to_${endDate}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // ========== HELPER FUNCTIONS ==========
+        function showLoading(elementId, message) {
+            const element = document.getElementById(elementId);
+            if (element) {
+                element.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="text-center">
+                            <div class="spinner-border spinner-border-sm text-primary"></div>
+                            <span class="ms-2">${message}</span>
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        function getRatingClass(rating) {
+            if (rating === 5) return 'rating-excellent';
+            if (rating === 4) return 'rating-good';
+            if (rating === 2 || rating === 3) return 'rating-fair';
+            if (rating === 1) return 'rating-poor';
+            return '';
+        }
+
+        function getRatingText(rating) {
+            if (rating === 5) return 'Excellent';
+            if (rating === 4) return 'Good';
+            if (rating === 3) return 'Fair';
+            if (rating === 2) return 'Fair';
+            if (rating === 1) return 'Poor';
+            return 'Unknown';
+        }
+
+        function getRatingBadgeColor(rating) {
+            if (rating === 5) return 'bg-success';
+            if (rating === 4) return 'bg-info';
+            if (rating === 3) return 'bg-warning';
+            if (rating === 2) return 'bg-warning';
+            if (rating === 1) return 'bg-danger';
+            return 'bg-secondary';
+        }
+
+        // ========== CHART FUNCTIONS ==========
+        function renderDailyTrendChart(labels, data) {
+            const canvas = document.getElementById('dailyTrendChart');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            if (dailyTrendChart) dailyTrendChart.destroy();
+            
+            dailyTrendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Daily Customer Count',
+                        data: data,
+                        borderColor: '#1A56DB',
+                        backgroundColor: 'rgba(26, 86, 219, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true }
+                    }
+                }
+            });
+        }
+
+        function renderDepartmentChart(departments, counts) {
+            const canvas = document.getElementById('departmentChart');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            if (departmentChart) departmentChart.destroy();
+            
+            const colors = [
+                '#1A56DB', '#4CAF50', '#FF9800', '#F44336', '#9C27B0',
+                '#00BCD4', '#FFEB3B', '#795548', '#607D8B', '#E91E63'
+            ];
+            
+            departmentChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: departments,
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: departments.map((_, i) => colors[i % colors.length]),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                font: { size: 11 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize the dashboard when page loads
+        window.onload = function() {
+            console.log('ORPP Admin Dashboard loaded');
+        };
+    </script>
+</body>
+</html>
