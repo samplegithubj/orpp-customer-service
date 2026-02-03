@@ -182,6 +182,183 @@
           </div>
         </div>
       </div>
+      <!-- Start Serving Modal (Officer Workflow) -->
+<div class="modal fade" id="startServingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title"><i class="bi bi-person-gear"></i> Customer Service Workflow</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="servingModalLoading" class="text-center d-none">
+            <div class="spinner-border"></div>
+            <p class="mt-2">Loading customer details...</p>
+          </div>
+          
+          <!-- Customer Info Section -->
+          <div id="servingCustomerInfo" class="d-none">
+            <div class="row mb-4">
+              <div class="col-md-4">
+                <div class="info-card">
+                  <h6><i class="bi bi-person"></i> Customer Info</h6>
+                  <p><strong>Name:</strong> <span id="servingCustomerName"></span></p>
+                  <p><strong>ID:</strong> <span id="servingCustomerIdNo"></span></p>
+                  <p><strong>Ticket:</strong> #<span id="servingTicketNo"></span></p>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="info-card">
+                  <h6><i class="bi bi-clock"></i> Service Details</h6>
+                  <p><strong>Arrival:</strong> <span id="servingTimeIn"></span></p>
+                  <p><strong>Department:</strong> <span id="servingDepartment"></span></p>
+                  <p><strong>Reason:</strong> <span id="servingReason"></span></p>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="info-card">
+                  <h6><i class="bi bi-stopwatch"></i> Service Timer</h6>
+                  <div class="timer-display" id="serviceTimer">00:00:00</div>
+                  <div class="timer-controls mt-2">
+                    <button class="btn btn-sm btn-success" id="startTimerBtn">
+                      <i class="bi bi-play"></i> Start
+                    </button>
+                    <button class="btn btn-sm btn-warning" id="pauseTimerBtn" disabled>
+                      <i class="bi bi-pause"></i> Pause
+                    </button>
+                    <button class="btn btn-sm btn-danger" id="stopTimerBtn" disabled>
+                      <i class="bi bi-stop"></i> Stop
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- File Upload for Group Visits -->
+            <div class="mb-4">
+              <div class="card">
+                <div class="card-header">
+                  <h6><i class="bi bi-file-earmark-arrow-up"></i> Attendance Sheet Upload (For Group Visits)</h6>
+                </div>
+                <div class="card-body">
+                  <div class="file-upload-area" id="attendanceUploadArea">
+                    <div class="file-upload-prompt">
+                      <i class="bi bi-cloud-upload display-6 text-primary"></i>
+                      <h6>Drag & drop attendance sheet here</h6>
+                      <p class="text-muted">or click to browse</p>
+                      <small class="text-muted">Supported formats: PDF, DOCX, XLSX, JPG, PNG (Max 10MB)</small>
+                    </div>
+                    <input type="file" class="form-control d-none" id="attendanceFile" accept=".pdf,.docx,.xlsx,.xls,.jpg,.jpeg,.png">
+                  </div>
+                  <div id="attendanceFilePreview" class="mt-3 d-none">
+                    <div class="alert alert-info">
+                      <i class="bi bi-file-earmark-check"></i>
+                      <strong>File ready:</strong> <span id="attendanceFileName"></span>
+                      <button type="button" class="btn btn-sm btn-outline-danger float-end" onclick="clearAttendanceFile()">
+                        <i class="bi bi-x-circle"></i> Remove
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Service Actions -->
+            <div class="service-actions-section">
+              <h6 class="section-divider">Service Actions</h6>
+              <form id="servingActionForm">
+                <input type="hidden" id="servingCustomerId">
+                
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label">Action Type *</label>
+                    <select class="form-select" id="servingActionType" required onchange="toggleServingActionFields()">
+                      <option value="">Select Action</option>
+                      <option value="in_progress">Mark as In Progress</option>
+                      <option value="served">Mark as Served</option>
+                      <option value="transfer">Transfer to Another Officer</option>
+                      <option value="escalate">Escalate to Supervisor</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Service Time (Minutes) *</label>
+                    <input type="number" class="form-control" id="servingTimeSpent" min="1" max="480" value="0" readonly required>
+                    <small class="text-muted">Will be filled automatically from timer</small>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label">Officer Remarks *</label>
+                    <textarea class="form-control" id="servingOfficerRemarks" rows="3" maxlength="500" 
+                              placeholder="Describe the service provided, recommendations, or reason for transfer..." required></textarea>
+                  </div>
+                </div>
+  
+                <!-- Transfer Fields -->
+                <div id="servingTransferFields" class="d-none mt-3">
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <label class="form-label">Transfer To Department *</label>
+                      <select class="form-select" id="servingTransferDepartment">
+                        <option value="">Select Department</option>
+                        <option>ICT</option>
+                        <option>Registration</option>
+                        <option>Field Services Coordination</option>
+                        <option>Compliance</option>
+                        <option>Political Parties Capacity Building</option>
+                        <option>Finance & Political Parties Fund</option>
+                        <option>Accounting Services</option>
+                        <option>Planning & Research</option>
+                        <option>Partnerships & Resource Mobilization</option>
+                        <option>Human Resource Management</option>
+                        <option>Administration</option>
+                        <option>Records Management</option>
+                        <option>Corporate Communications</option>
+                        <option>Legal & Advisory Services</option>
+                        <option>Supply Chain Management</option>
+                        <option>Internal Audit & Assurance</option>
+                      </select>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label">Transfer To Officer *</label>
+                      <input type="text" class="form-control" id="servingTransferOfficer" 
+                             placeholder="Enter officer name" maxlength="50">
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label">Transfer Instructions *</label>
+                      <textarea class="form-control" id="servingTransferInstructions" rows="2" 
+                                placeholder="Provide specific instructions for the next officer..." maxlength="500"></textarea>
+                    </div>
+                  </div>
+                </div>
+  
+                <!-- Escalation Fields -->
+                <div id="servingEscalationFields" class="d-none mt-3">
+                  <div class="row g-3">
+                    <div class="col-12">
+                      <label class="form-label">Escalation Reason *</label>
+                      <textarea class="form-control" id="servingEscalationReason" rows="2" 
+                                placeholder="Explain why this case needs supervisor attention..." maxlength="500"></textarea>
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label">Urgency Level</label>
+                      <select class="form-select" id="servingEscalationUrgency">
+                        <option value="normal">Normal</option>
+                        <option value="high">High</option>
+                        <option value="urgent">Urgent</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="saveServingAction">Complete Service Action</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
       <!-- QR Code Ratings Section -->
       <div id="qrRatingsInterface" class="interface-section collapsed">
@@ -1812,15 +1989,15 @@
     }
 
     /**
-     * Format file size for display
-     */
-    function formatFileSize(bytes) {
-        if (bytes === 0) return '0 Bytes';
-        const k = 1024;
-        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-    }
+ * Format file size for display
+ */
+function formatFileSize(bytes) {
+    if (bytes === 0 || !bytes) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
 
     /**
      * Update rating display in edit modal
@@ -1941,97 +2118,140 @@
     }
 
     /**
-     * Calculate waiting time (time between arrival and service start)
-     */
-    function calculateTimeMetrics(entry) {
-        const timeIn = entry.timeIn;
-        const timeOut = entry.timeOut;
-        
-        if (!timeIn) {
-            return { waitingTime: 0, serviceTime: 0, totalTime: 0 };
-        }
-        
-        const serviceTime = getServiceTime(entry);
-        
-        if (!timeOut) {
-            return { waitingTime: 0, serviceTime: serviceTime, totalTime: serviceTime };
-        }
-        
-        const totalTime = calculateTotalTime(timeIn, timeOut);
-        
-        if (totalTime === null) {
-            return { waitingTime: 0, serviceTime: serviceTime, totalTime: serviceTime };
-        }
-        
-        let waitingTime = totalTime - serviceTime;
-        
-        if (waitingTime < 0) {
-            waitingTime = 0;
-        }
-        
-        const adjustedTotalTime = Math.max(totalTime, serviceTime);
-        
-        return {
-            waitingTime: waitingTime,
-            serviceTime: serviceTime,
-            totalTime: adjustedTotalTime
+ * Calculate waiting time (time between arrival and service start) with seconds
+ */
+function calculateTimeMetrics(entry) {
+    const timeIn = entry.timeIn;
+    const timeOut = entry.timeOut;
+    
+    if (!timeIn) {
+        return { 
+            waitingTime: 0, 
+            serviceTime: 0, 
+            totalTime: 0,
+            waitingSeconds: 0,
+            serviceSeconds: 0,
+            totalSeconds: 0
         };
     }
+    
+    const serviceTime = getServiceTimeWithPrecision(entry);
+    
+    if (!timeOut) {
+        return { 
+            waitingTime: 0, 
+            serviceTime: serviceTime.minutes, 
+            totalTime: serviceTime.minutes,
+            waitingSeconds: 0,
+            serviceSeconds: serviceTime.totalSeconds,
+            totalSeconds: serviceTime.totalSeconds
+        };
+    }
+    
+    const totalTime = calculateTotalTime(timeIn, timeOut);
+    
+    if (totalTime === null) {
+        return { 
+            waitingTime: 0, 
+            serviceTime: serviceTime.minutes, 
+            totalTime: serviceTime.minutes,
+            waitingSeconds: 0,
+            serviceSeconds: serviceTime.totalSeconds,
+            totalSeconds: serviceTime.totalSeconds
+        };
+    }
+    
+    const totalSeconds = totalTime * 60;
+    let waitingSeconds = totalSeconds - serviceTime.totalSeconds;
+    
+    if (waitingSeconds < 0) {
+        waitingSeconds = 0;
+    }
+    
+    const waitingTime = parseFloat((waitingSeconds / 60).toFixed(2));
+    const adjustedTotalSeconds = Math.max(totalSeconds, serviceTime.totalSeconds);
+    const adjustedTotalTime = parseFloat((adjustedTotalSeconds / 60).toFixed(2));
+    
+    return {
+        waitingTime: waitingTime,
+        serviceTime: serviceTime.minutes,
+        totalTime: adjustedTotalTime,
+        waitingSeconds: Math.round(waitingSeconds),
+        serviceSeconds: serviceTime.totalSeconds,
+        totalSeconds: Math.round(adjustedTotalSeconds)
+    };
+}
 
     /**
      * Format time in minutes to readable string
      */
-    function formatTimeString(minutes) {
-        if (minutes === null || minutes === undefined) {
-            return 'N/A';
-        }
-        
-        if (minutes < 1) {
-            return '<1m';
-        }
-        
-        if (minutes < 60) {
-            return `${Math.round(minutes)}m`;
-        }
-        
-        const hours = Math.floor(minutes / 60);
-        const mins = Math.round(minutes % 60);
-        
-        if (mins === 0) {
-            return `${hours}h`;
-        }
-        
-        return `${hours}h ${mins}m`;
-    }
-
     /**
-     * Calculate aggregate time metrics from entries
-     */
-    function calculateAggregateTimeMetrics(entries) {
-        let totalWaitingTime = 0;
-        let totalServiceTime = 0;
-        let totalTotalTime = 0;
-        let count = 0;
-        
-        entries.forEach(entry => {
-            const metrics = calculateTimeMetrics(entry);
-            
-            if (metrics.totalTime > 0) {
-                totalWaitingTime += metrics.waitingTime;
-                totalServiceTime += metrics.serviceTime;
-                totalTotalTime += metrics.totalTime;
-                count++;
-            }
-        });
-        
-        return {
-            avgWaitingTime: count > 0 ? Math.round(totalWaitingTime / count) : 0,
-            avgServiceTime: count > 0 ? Math.round(totalServiceTime / count) : 0,
-            avgTotalTime: count > 0 ? Math.round(totalTotalTime / count) : 0,
-            totalEntries: entries.length,
-            entriesWithTimeData: count
-        };
+ * Format time in seconds to readable string
+ */
+function formatTimeString(seconds) {
+    if (seconds === null || seconds === undefined) {
+        return 'N/A';
     }
+    
+    // If input is in minutes, convert to seconds
+    let totalSeconds = seconds;
+    if (seconds < 1000) { // Likely minutes if less than 1000
+        totalSeconds = seconds * 60;
+    }
+    
+    if (totalSeconds < 60) {
+        return `${Math.round(totalSeconds)}s`;
+    }
+    
+    if (totalSeconds < 3600) {
+        const minutes = Math.floor(totalSeconds / 60);
+        const secs = Math.round(totalSeconds % 60);
+        return `${minutes}m ${secs}s`;
+    }
+    
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const secs = Math.round(totalSeconds % 60);
+    
+    if (minutes === 0 && secs === 0) {
+        return `${hours}h`;
+    } else if (secs === 0) {
+        return `${hours}h ${minutes}m`;
+    }
+    
+    return `${hours}h ${minutes}m ${secs}s`;
+}
+    /**
+ * Calculate aggregate time metrics from entries with seconds precision
+ */
+function calculateAggregateTimeMetrics(entries) {
+    let totalWaitingSeconds = 0;
+    let totalServiceSeconds = 0;
+    let totalTotalSeconds = 0;
+    let count = 0;
+    
+    entries.forEach(entry => {
+        const metrics = calculateTimeMetrics(entry);
+        
+        if (metrics.totalSeconds > 0) {
+            totalWaitingSeconds += metrics.waitingSeconds;
+            totalServiceSeconds += metrics.serviceSeconds;
+            totalTotalSeconds += metrics.totalSeconds;
+            count++;
+        }
+    });
+    
+    return {
+        avgWaitingTime: count > 0 ? Math.round(totalWaitingSeconds / count / 60) : 0, // Convert to minutes
+        avgServiceTime: count > 0 ? Math.round(totalServiceSeconds / count / 60) : 0, // Convert to minutes
+        avgTotalTime: count > 0 ? Math.round(totalTotalSeconds / count / 60) : 0, // Convert to minutes
+        avgWaitingSeconds: count > 0 ? Math.round(totalWaitingSeconds / count) : 0,
+        avgServiceSeconds: count > 0 ? Math.round(totalServiceSeconds / count) : 0,
+        avgTotalSeconds: count > 0 ? Math.round(totalTotalSeconds / count) : 0,
+        totalEntries: entries.length,
+        entriesWithTimeData: count
+    };
+}
 
     // ========== AI WRITING ASSISTANT FUNCTIONS ==========
 
@@ -4204,6 +4424,23 @@
             console.error('Error updating QR rating trend chart:', error);
         }
     }
+    /**
+ * Initialize real-time charts
+ */
+function initializeRealTimeCharts() {
+    // Set up real-time listeners for charts
+    db.collection('customerEntries').onSnapshot(() => {
+        if (!document.getElementById('analyticsInterface').classList.contains('collapsed')) {
+            loadDashboard();
+        }
+    });
+    
+    db.collection('customerRatings').onSnapshot(() => {
+        if (!document.getElementById('qrRatingsInterface').classList.contains('collapsed')) {
+            loadQrRatings();
+        }
+    });
+}
 
     // ========== MAIN DASHBOARD FUNCTIONS ==========
 
@@ -5043,82 +5280,185 @@
     }
 
     /**
-     * Display assignments
-     */
-    function displayAssignments(assignments) {
-        const container = document.getElementById('assignmentsContainer');
-        if (!container) return;
+ * Display assignments
+ */
+function displayAssignments(assignments) {
+    const container = document.getElementById('assignmentsContainer');
+    if (!container) return;
+    
+    if (assignments.length === 0) {
+        container.innerHTML = `
+            <div class="text-center text-muted py-4">
+                <i class="bi bi-inbox display-4 d-block mb-2"></i>
+                No assignments found matching your filters.
+            </div>
+        `;
+        return;
+    }
+    
+    let html = '';
+    assignments.forEach(assignment => {
+        const isTransferred = assignment.transferHistory && assignment.transferHistory.length > 0;
+        const currentAssignment = getCurrentAssignment(assignment);
+        const workflowSteps = getWorkflowSteps(assignment);
         
-        if (assignments.length === 0) {
-            container.innerHTML = `
-                <div class="text-center text-muted py-4">
-                    <i class="bi bi-inbox display-4 d-block mb-2"></i>
-                    No assignments found matching your filters.
-                </div>
-            `;
-            return;
+        // Check if this is a group visit
+        const reasonForVisit = assignment.reasonForVisit || '';
+        const isGroupVisit = assignment.isGroupVisit || 
+                            reasonForVisit.toLowerCase().includes('group') || 
+                            reasonForVisit.toLowerCase().includes('delegation') ||
+                            reasonForVisit.toLowerCase().includes('team') ||
+                            reasonForVisit.toLowerCase().includes('committee') ||
+                            reasonForVisit.toLowerCase().includes('representatives') ||
+                            reasonForVisit.toLowerCase().includes('members') ||
+                            reasonForVisit.toLowerCase().includes('association') ||
+                            reasonForVisit.toLowerCase().includes('organization');
+        
+        // Get service time for display
+        let serviceTimeDisplay = '';
+        if (assignment.status === 'Served') {
+            if (assignment.lastServiceTime) {
+                serviceTimeDisplay = assignment.lastServiceTime;
+            } else if (assignment.serviceHistory && assignment.serviceHistory.length > 0) {
+                // Try to extract from service history
+                const servedAction = assignment.serviceHistory.find(action => 
+                    action.action === 'served' || action.action === 'Served'
+                );
+                if (servedAction && servedAction.timeSpent) {
+                    serviceTimeDisplay = `${parseFloat(servedAction.timeSpent).toFixed(1)} min`;
+                }
+            }
         }
         
-        let html = '';
-        assignments.forEach(assignment => {
-            const isTransferred = assignment.transferHistory && assignment.transferHistory.length > 0;
-            const currentAssignment = getCurrentAssignment(assignment);
-            const workflowSteps = getWorkflowSteps(assignment);
-            
-            html += `
-                <div class="assignment-card">
-                    <div class="row">
-                        <div class="col-md-8">
-                            <div class="d-flex align-items-center mb-2">
-                                <h6 class="mb-0">Ticket #${String(assignment.ticketNumber).padStart(2, '0')} - ${assignment.name}</h6>
-                                ${isTransferred ? '<span class="badge bg-info ms-2">Transfer</span>' : ''}
-                                ${workflowSteps.length > 1 ? `<span class="badge bg-warning ms-2">${workflowSteps.length} Steps</span>` : ''}
-                            </div>
-                            
-                            <p class="mb-1"><strong>Department:</strong> ${currentAssignment.department}</p>
-                            <p class="mb-1"><strong>Assigned To:</strong> ${currentAssignment.officer}</p>
-                            <p class="mb-1"><strong>Reason:</strong> ${assignment.reasonForVisit}</p>
-                            <p class="mb-1"><strong>Status:</strong> 
-                                <span class="badge ${getStatusBadgeClass(assignment.status)}">${assignment.status}</span>
-                            </p>
-                            
-                            ${workflowSteps.length > 1 ? `
-                            <div class="mt-2">
-                                <small class="text-muted">Workflow: ${workflowSteps.map(step => step.officer).join(' → ')}</small>
-                            </div>
-                            ` : ''}
-                            
-                            <p class="mb-0 text-muted"><small>Arrived: ${new Date(assignment.date).toLocaleDateString()} at ${assignment.timeIn}</small></p>
+        html += `
+            <div class="assignment-card ${isGroupVisit ? 'group-visit-card' : ''}">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="d-flex align-items-center mb-2">
+                            <h6 class="mb-0">
+                                <i class="bi bi-ticket-perforated"></i> 
+                                Ticket #${String(assignment.ticketNumber).padStart(2, '0')} - ${assignment.name}
+                                ${isGroupVisit ? '<i class="bi bi-people-fill text-warning ms-1" title="Group Visit"></i>' : ''}
+                            </h6>
+                            ${isTransferred ? '<span class="badge bg-info ms-2">Transfer</span>' : ''}
+                            ${workflowSteps.length > 1 ? `<span class="badge bg-warning ms-2">${workflowSteps.length} Steps</span>` : ''}
+                            ${assignment.hasAttendanceSheet ? '<span class="badge bg-success ms-2"><i class="bi bi-file-check"></i> Sheet</span>' : ''}
                         </div>
                         
-                        <div class="col-md-4 text-end">
-                            <div class="assignment-actions">
-                                <button class="btn btn-sm btn-primary view-assignment-btn" 
-                                        onclick="viewCustomerDetails('${assignment.id}')">
-                                    <i class="bi bi-eye"></i> View Details
-                                </button>
-                                
-                                ${assignment.status === 'Pending' || assignment.status === 'In Progress' ? `
-                                <button class="btn btn-sm btn-success mark-served-btn" 
-                                        onclick="quickMarkServed('${assignment.id}')">
-                                    <i class="bi bi-check-circle"></i> Quick Serve
-                                </button>
+                        <div class="row">
+                            <div class="col-6">
+                                <p class="mb-1"><strong><i class="bi bi-building"></i> Department:</strong> ${currentAssignment.department}</p>
+                                <p class="mb-1"><strong><i class="bi bi-person"></i> Assigned To:</strong> ${currentAssignment.officer}</p>
+                                ${assignment.lastServiceOfficer ? `
+                                    <p class="mb-1"><strong><i class="bi bi-person-check"></i> Last Served By:</strong> ${assignment.lastServiceOfficer}</p>
                                 ` : ''}
                             </div>
-                            
-                            <div class="mt-2">
-                                <small class="text-muted">
-                                    ${getTimeElapsed(assignment.date, assignment.timeIn)}
-                                </small>
+                            <div class="col-6">
+                                <p class="mb-1"><strong><i class="bi bi-calendar-event"></i> Date:</strong> ${new Date(assignment.date).toLocaleDateString()}</p>
+                                <p class="mb-1"><strong><i class="bi bi-clock"></i> Arrival:</strong> ${assignment.timeIn}</p>
+                                ${assignment.timeOut ? `
+                                    <p class="mb-1"><strong><i class="bi bi-clock-history"></i> Departure:</strong> ${assignment.timeOut}</p>
+                                ` : ''}
                             </div>
                         </div>
+                        
+                        <p class="mb-1"><strong><i class="bi bi-chat-text"></i> Reason:</strong> 
+                            <span class="reason-text">${assignment.reasonForVisit}</span>
+                            ${isGroupVisit ? '<span class="badge bg-warning ms-1"><i class="bi bi-people"></i> Group</span>' : ''}
+                        </p>
+                        
+                        <div class="d-flex align-items-center mb-2">
+                            <strong><i class="bi bi-info-circle"></i> Status:</strong> 
+                            <span class="badge ${getStatusBadgeClass(assignment.status)} ms-2">${assignment.status}</span>
+                            
+                            ${serviceTimeDisplay ? `
+                                <span class="badge bg-success ms-2">
+                                    <i class="bi bi-stopwatch"></i> ${serviceTimeDisplay}
+                                </span>
+                            ` : ''}
+                            
+                            ${assignment.lastServiceTime && assignment.status === 'Served' ? `
+                                <span class="badge bg-info ms-2">
+                                    <i class="bi bi-clock-history"></i> ${assignment.lastServiceTime}
+                                </span>
+                            ` : ''}
+                        </div>
+                        
+                        ${assignment.attendanceSheet ? `
+                            <div class="alert alert-sm alert-success py-1 mb-2">
+                                <i class="bi bi-file-check"></i> 
+                                <strong>Attendance Sheet:</strong> 
+                                <a href="${assignment.attendanceSheet.downloadURL}" target="_blank" class="text-decoration-none">
+                                    ${assignment.attendanceSheet.fileName}
+                                </a>
+                                <small class="text-muted ms-2">(${formatFileSize(assignment.attendanceSheet.fileSize || 0)})</small>
+                            </div>
+                        ` : ''}
+                        
+                        ${workflowSteps.length > 1 ? `
+                            <div class="mt-2">
+                                <small class="text-muted"><i class="bi bi-diagram-3"></i> Workflow: ${workflowSteps.map(step => step.officer).join(' → ')}</small>
+                            </div>
+                        ` : ''}
+                        
+                        ${assignment.officerRemarks ? `
+                            <div class="mt-2 p-2 bg-light rounded">
+                                <small><strong><i class="bi bi-chat-left-text"></i> Remarks:</strong> ${assignment.officerRemarks}</small>
+                            </div>
+                        ` : ''}
+                    </div>
+                    
+                    <div class="col-md-4 text-end">
+                        <div class="assignment-actions">
+                            ${assignment.status !== 'Served' ? `
+                                <button class="btn btn-sm btn-primary start-serving-btn mb-1" 
+                                        onclick="startServingCustomer('${assignment.id}')">
+                                    <i class="bi bi-play-circle"></i> Start Serving
+                                </button>
+                            ` : ''}
+                            
+                            <button class="btn btn-sm btn-info view-assignment-btn mb-1" 
+                                    onclick="viewCustomerDetails('${assignment.id}')">
+                                <i class="bi bi-eye"></i> ${assignment.status === 'Served' ? 'View Details' : 'View/Edit'}
+                            </button>
+                            
+                            ${assignment.status === 'Served' && assignment.attendanceSheet ? `
+                                <button class="btn btn-sm btn-success mb-1" 
+                                        onclick="window.open('${assignment.attendanceSheet.downloadURL}', '_blank')">
+                                    <i class="bi bi-download"></i> Download Sheet
+                                </button>
+                            ` : ''}
+                        </div>
+                        
+                        <div class="mt-2">
+                            <small class="text-muted">
+                                <i class="bi bi-hourglass"></i> ${getTimeElapsed(assignment.date, assignment.timeIn)}
+                            </small>
+                        </div>
+                        
+                        ${serviceTimeDisplay ? `
+                            <div class="mt-2">
+                                <div class="alert alert-sm alert-success py-1">
+                                    <i class="bi bi-stopwatch"></i> Service Time: <strong>${serviceTimeDisplay}</strong>
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        ${isGroupVisit ? `
+                            <div class="mt-2">
+                                <div class="alert alert-sm alert-warning py-1">
+                                    <i class="bi bi-people-fill"></i> Group Visit
+                                </div>
+                            </div>
+                        ` : ''}
                     </div>
                 </div>
-            `;
-        });
-        
-        container.innerHTML = html;
-    }
+            </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+}
 
     /**
      * View customer details
@@ -5253,15 +5593,21 @@
             const officerName = auth.currentUser.displayName || auth.currentUser.email;
             const timestamp = new Date().toISOString();
             
-            const serviceAction = {
-                officer: officerName,
-                officerEmail: officerEmail,
-                officerDepartment: 'Admin',
-                action: actionType,
-                remarks: officerRemarks,
-                timestamp: timestamp,
-                timeSpent: parseInt(timeSpent) || 0
-            };
+            // Use the time spent input (which should be in minutes)
+const timeSpentValue = parseInt(timeSpent) || 0;
+const totalSeconds = timeSpentValue * 60; // Convert minutes to seconds
+
+const serviceAction = {
+    officer: officerName,
+    officerEmail: officerEmail,
+    officerDepartment: 'Admin',
+    action: actionType,
+    remarks: officerRemarks,
+    timestamp: timestamp,
+    timeSpent: timeSpentValue,
+    timeSpentSeconds: totalSeconds  // Also save seconds for precise calculations
+};
+            
             
             let updates = {
                 status: getNextStatus(actionType),
@@ -5317,58 +5663,7 @@
             alert('Error saving service action: ' + error.message);
         }
     }
-
-    /**
-     * Quick mark as served
-     */
-    async function quickMarkServed(customerId) {
-        if (!confirm('Mark this customer as served?')) return;
-        
-        try {
-            const officerEmail = auth.currentUser.email;
-            const officerName = auth.currentUser.displayName || auth.currentUser.email;
-            const timestamp = new Date().toISOString();
-            
-            const serviceAction = {
-                officer: officerName,
-                officerEmail: officerEmail,
-                action: 'served',
-                remarks: 'Customer served successfully',
-                timestamp: timestamp,
-                timeSpent: 5
-            };
-            
-            await db.collection('customerEntries').doc(customerId).update({
-                status: 'Served',
-                timeOut: new Date().toTimeString().slice(0, 5),
-                serviceHistory: firebase.firestore.FieldValue.arrayUnion(serviceAction),
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-            
-            if (window.mysqlSync && typeof window.mysqlSync.syncUpdatedCustomerEntry === 'function') {
-                try {
-                    await window.mysqlSync.syncUpdatedCustomerEntry(customerId, {
-                        status: 'Served',
-                        timeOut: new Date().toTimeString().slice(0, 5)
-                    });
-                } catch (mysqlError) {
-                    console.warn('MySQL sync failed for quick serve:', mysqlError);
-                }
-            }
-            
-            alert('Customer marked as served!');
-            loadOfficerAssignments();
-            updateOfficerStats();
-            loadRecentlyServed();
-            loadEntries();
-            
-        } catch (error) {
-            console.error('Error marking as served:', error);
-            alert('Error marking customer as served: ' + error.message);
-        }
-    }
-
-    /**
+        /**
      * Update officer stats
      */
     async function updateOfficerStats(assignments = null) {
@@ -5486,6 +5781,713 @@
         return `${diffHours}h ${diffMins % 60}m ago`;
     }
 
+ /**
+ * Start serving a customer
+ */
+async function startServingCustomer(customerId) {
+    // Check if customer is already served
+    const doc = await db.collection('customerEntries').doc(customerId).get();
+    const customerData = doc.data();
+    
+    if (customerData.status === 'Served') {
+        alert('This customer has already been served!');
+        return;
+    }
+    
+    currentCustomerId = customerId;
+    const startServingModal = new bootstrap.Modal(document.getElementById('startServingModal'));
+    
+    document.getElementById('servingModalLoading').classList.remove('d-none');
+    document.getElementById('servingCustomerInfo').classList.add('d-none');
+    
+    // Reset modal state
+    document.getElementById('attendanceFilePreview').classList.add('d-none');
+    document.getElementById('attendanceFile').value = '';
+    
+    try {
+        const doc = await db.collection('customerEntries').doc(customerId).get();
+        const customerData = doc.data();
+        
+        if (!customerData) {
+            alert('Customer data not found');
+            return;
+        }
+        
+        // Populate customer info
+        document.getElementById('servingCustomerName').textContent = customerData.name;
+        document.getElementById('servingCustomerIdNo').textContent = customerData.idNo;
+        document.getElementById('servingTicketNo').textContent = String(customerData.ticketNumber).padStart(2, '0');
+        document.getElementById('servingTimeIn').textContent = `${customerData.date} ${customerData.timeIn}`;
+        document.getElementById('servingDepartment').textContent = customerData.department;
+        document.getElementById('servingReason').textContent = customerData.reasonForVisit;
+        document.getElementById('servingCustomerId').value = customerId;
+        
+        // Reset timer and form
+        document.getElementById('serviceTimer').textContent = '00:00:00';
+        document.getElementById('servingTimeSpent').value = '0';
+        document.getElementById('servingActionForm').reset();
+        document.getElementById('servingTransferFields').classList.add('d-none');
+        document.getElementById('servingEscalationFields').classList.add('d-none');
+        
+        // Initialize timer - store on modal element for access
+        const modalElement = document.getElementById('startServingModal');
+        
+        // Clean up any existing timer data
+        if (modalElement.timerData && modalElement.timerData.interval) {
+            clearInterval(modalElement.timerData.interval);
+        }
+        
+        modalElement.timerData = {
+            interval: null,
+            seconds: 0,
+            isRunning: false
+        };
+        
+        // Timer functions
+        function updateTimer() {
+            modalElement.timerData.seconds++;
+            const hours = Math.floor(modalElement.timerData.seconds / 3600);
+            const minutes = Math.floor((modalElement.timerData.seconds % 3600) / 60);
+            const secs = modalElement.timerData.seconds % 60;
+            
+            document.getElementById('serviceTimer').textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            
+            // Update time spent field with PRECISE time in minutes with decimals
+            const timeInMinutes = (modalElement.timerData.seconds / 60).toFixed(1); // Keep 1 decimal place for seconds
+            document.getElementById('servingTimeSpent').value = timeInMinutes;
+        }
+        
+        // Timer controls
+        document.getElementById('startTimerBtn').onclick = function() {
+            if (!modalElement.timerData.isRunning) {
+                modalElement.timerData.interval = setInterval(updateTimer, 1000);
+                modalElement.timerData.isRunning = true;
+                this.disabled = true;
+                document.getElementById('pauseTimerBtn').disabled = false;
+                document.getElementById('stopTimerBtn').disabled = false;
+            }
+        };
+        
+        document.getElementById('pauseTimerBtn').onclick = function() {
+            if (modalElement.timerData.isRunning) {
+                clearInterval(modalElement.timerData.interval);
+                modalElement.timerData.isRunning = false;
+                document.getElementById('startTimerBtn').disabled = false;
+                this.disabled = true;
+            }
+        };
+        
+        document.getElementById('stopTimerBtn').onclick = function() {
+            clearInterval(modalElement.timerData.interval);
+            modalElement.timerData.isRunning = false;
+            document.getElementById('startTimerBtn').disabled = false;
+            this.disabled = true;
+            document.getElementById('pauseTimerBtn').disabled = true;
+        };
+        
+        // Clean up timer when modal closes
+        startServingModal._element.addEventListener('hidden.bs.modal', function() {
+            if (modalElement.timerData && modalElement.timerData.interval) {
+                clearInterval(modalElement.timerData.interval);
+                modalElement.timerData.isRunning = false;
+            }
+        });
+        
+        // File upload initialization
+        const attendanceUploadArea = document.getElementById('attendanceUploadArea');
+        const attendanceFileInput = document.getElementById('attendanceFile');
+        
+        // Check if this is a group visit
+        const reasonForVisit = customerData.reasonForVisit || '';
+        const isGroupVisit = reasonForVisit.toLowerCase().includes('group') || 
+                             reasonForVisit.toLowerCase().includes('delegation') ||
+                             reasonForVisit.toLowerCase().includes('team') ||
+                             reasonForVisit.toLowerCase().includes('committee') ||
+                             reasonForVisit.toLowerCase().includes('representatives') ||
+                             reasonForVisit.toLowerCase().includes('members') ||
+                             reasonForVisit.toLowerCase().includes('association') ||
+                             reasonForVisit.toLowerCase().includes('organization');
+        
+        if (isGroupVisit) {
+            // Show prominent group visit warning
+            attendanceUploadArea.innerHTML = `
+                <div class="text-center text-warning bg-warning bg-opacity-10 p-3 rounded">
+                    <i class="bi bi-exclamation-triangle-fill display-4"></i>
+                    <h5 class="mt-2 text-danger">GROUP VISIT DETECTED</h5>
+                    <p class="mb-2"><strong>"${reasonForVisit}"</strong></p>
+                    <p class="mb-3">Attendance sheet upload is <strong class="text-danger">REQUIRED</strong> before completing service.</p>
+                    <div class="file-upload-prompt border border-warning border-2 p-3 rounded bg-white">
+                        <i class="bi bi-cloud-arrow-up display-4 text-danger"></i>
+                        <h6 class="mt-2">Click to upload attendance sheet</h6>
+                        <p class="text-muted small">or drag and drop file here</p>
+                        <div class="mt-2">
+                            <span class="badge bg-primary">PDF</span>
+                            <span class="badge bg-success">DOCX</span>
+                            <span class="badge bg-info">XLSX</span>
+                            <span class="badge bg-warning">JPG/PNG</span>
+                            <span class="badge bg-secondary">TXT</span>
+                        </div>
+                        <p class="small text-muted mt-2">Maximum file size: 10MB</p>
+                    </div>
+                </div>
+                <input type="file" class="form-control d-none" id="attendanceFile" accept=".pdf,.docx,.xlsx,.xls,.jpg,.jpeg,.png,.txt">
+            `;
+            
+            // Add pulsing animation
+            attendanceUploadArea.classList.add('pulse-warning');
+            
+            // Get new file input
+            const newFileInput = document.getElementById('attendanceFile');
+            
+            attendanceUploadArea.addEventListener('click', () => {
+                newFileInput.click();
+            });
+            
+            attendanceUploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                attendanceUploadArea.classList.add('drag-over');
+            });
+            
+            attendanceUploadArea.addEventListener('dragleave', () => {
+                attendanceUploadArea.classList.remove('drag-over');
+            });
+            
+            attendanceUploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                attendanceUploadArea.classList.remove('drag-over');
+                if (e.dataTransfer.files.length) {
+                    newFileInput.files = e.dataTransfer.files;
+                    handleAttendanceFile(newFileInput.files[0]);
+                }
+            });
+            
+            newFileInput.addEventListener('change', (e) => {
+                if (e.target.files.length) {
+                    handleAttendanceFile(e.target.files[0]);
+                }
+            });
+        } else {
+            // Normal upload area for non-group visits
+            if (attendanceUploadArea && attendanceFileInput) {
+                attendanceUploadArea.addEventListener('click', () => {
+                    attendanceFileInput.click();
+                });
+                
+                attendanceUploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    attendanceUploadArea.classList.add('drag-over');
+                });
+                
+                attendanceUploadArea.addEventListener('dragleave', () => {
+                    attendanceUploadArea.classList.remove('drag-over');
+                });
+                
+                attendanceUploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    attendanceUploadArea.classList.remove('drag-over');
+                    if (e.dataTransfer.files.length) {
+                        attendanceFileInput.files = e.dataTransfer.files;
+                        handleAttendanceFile(attendanceFileInput.files[0]);
+                    }
+                });
+                
+                attendanceFileInput.addEventListener('change', (e) => {
+                    if (e.target.files.length) {
+                        handleAttendanceFile(e.target.files[0]);
+                    }
+                });
+            }
+        }
+        
+        function handleAttendanceFile(file) {
+            if (file.size > 10 * 1024 * 1024) { // 10MB limit
+                alert('File size exceeds 10MB limit. Maximum file size is 10MB.');
+                document.getElementById('attendanceFile').value = '';
+                return;
+            }
+            
+            const fileName = file.name;
+            const fileSize = formatFileSize(file.size);
+            const fileType = file.type;
+            
+            // Determine file icon based on type
+            let fileIcon = 'bi-file-earmark';
+            let fileColor = 'text-primary';
+            
+            if (fileType.includes('pdf')) {
+                fileIcon = 'bi-file-pdf';
+                fileColor = 'text-danger';
+            } else if (fileType.includes('word') || fileType.includes('document') || file.name.endsWith('.docx') || file.name.endsWith('.doc')) {
+                fileIcon = 'bi-file-word';
+                fileColor = 'text-primary';
+            } else if (fileType.includes('excel') || fileType.includes('spreadsheet') || file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+                fileIcon = 'bi-file-excel';
+                fileColor = 'text-success';
+            } else if (fileType.includes('image')) {
+                fileIcon = 'bi-file-image';
+                fileColor = 'text-info';
+            } else if (fileType.includes('text') || file.name.endsWith('.txt')) {
+                fileIcon = 'bi-file-text';
+                fileColor = 'text-secondary';
+            }
+            
+            // Create enhanced file preview
+            const filePreview = document.getElementById('attendanceFilePreview');
+            filePreview.innerHTML = `
+                <div class="card border-success">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="${fileColor} me-3">
+                                <i class="bi ${fileIcon} display-4"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="card-title mb-1">${fileName}</h6>
+                                <p class="card-text text-muted small mb-2">
+                                    <i class="bi bi-hdd"></i> ${fileSize} • 
+                                    <i class="bi bi-filetype-${fileType.includes('pdf') ? 'pdf' : fileType.includes('word') ? 'doc' : fileType.includes('excel') ? 'xls' : 'txt'}"></i> 
+                                    ${fileType || 'Unknown type'}
+                                </p>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar bg-success" style="width: 100%"></div>
+                                </div>
+                                <small class="text-success">Ready to upload</small>
+                            </div>
+                            <div>
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="clearAttendanceFile()" title="Remove file">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            filePreview.classList.remove('d-none');
+            
+            // If this is a group visit, update the upload area to show success
+            if (isGroupVisit) {
+                const uploadArea = document.getElementById('attendanceUploadArea');
+                uploadArea.innerHTML = `
+                    <div class="text-center text-success">
+                        <i class="bi bi-check-circle-fill display-4"></i>
+                        <h6 class="mt-2">ATTENDANCE SHEET READY</h6>
+                        <p>${fileName} is ready for upload.</p>
+                        <p class="small text-muted">You can now complete the service action.</p>
+                        <div class="mt-3">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearAttendanceFile()">
+                                <i class="bi bi-x-circle"></i> Change File
+                            </button>
+                        </div>
+                    </div>
+                    <input type="file" class="form-control d-none" id="attendanceFile" accept=".pdf,.docx,.xlsx,.xls,.jpg,.jpeg,.png,.txt">
+                `;
+                
+                // Remove pulsing animation
+                uploadArea.classList.remove('pulse-warning');
+                
+                // Re-attach event listeners
+                const newFileInput = document.getElementById('attendanceFile');
+                uploadArea.addEventListener('click', () => {
+                    newFileInput.click();
+                });
+                
+                newFileInput.onchange = function(e) {
+                    if (e.target.files.length) {
+                        handleAttendanceFile(e.target.files[0]);
+                    }
+                };
+            }
+        }
+        
+        // Clear attendance file function
+        window.clearAttendanceFile = function() {
+            const fileInput = document.getElementById('attendanceFile');
+            const filePreview = document.getElementById('attendanceFilePreview');
+            const uploadArea = document.getElementById('attendanceUploadArea');
+            
+            // Reset file input
+            if (fileInput) {
+                fileInput.value = '';
+            }
+            
+            // Hide preview
+            if (filePreview) {
+                filePreview.classList.add('d-none');
+                filePreview.innerHTML = '';
+            }
+            
+            // Reset upload area based on group visit status
+            if (isGroupVisit) {
+                uploadArea.innerHTML = `
+                    <div class="text-center text-warning">
+                        <i class="bi bi-people-fill display-4"></i>
+                        <h6 class="mt-2">GROUP VISIT DETECTED</h6>
+                        <p><strong>Attendance sheet is REQUIRED</strong></p>
+                        <div class="file-upload-prompt">
+                            <i class="bi bi-cloud-arrow-up display-6 text-danger"></i>
+                            <h6>Click here to upload attendance sheet</h6>
+                            <p class="text-muted">or drag and drop file here</p>
+                            <small class="text-muted">Supported: PDF, DOCX, XLSX, JPG, PNG, TXT (Max 10MB)</small>
+                        </div>
+                    </div>
+                    <input type="file" class="form-control d-none" id="attendanceFile" accept=".pdf,.docx,.xlsx,.xls,.jpg,.jpeg,.png,.txt">
+                `;
+                
+                // Add pulsing animation back
+                uploadArea.classList.add('pulse-warning');
+            } else {
+                uploadArea.innerHTML = `
+                    <div class="file-upload-prompt">
+                        <i class="bi bi-cloud-upload display-6 text-primary"></i>
+                        <h6>Drag & drop attendance sheet here</h6>
+                        <p class="text-muted">or click to browse</p>
+                        <small class="text-muted">Supported formats: PDF, DOCX, XLSX, JPG, PNG, TXT (Max 10MB)</small>
+                    </div>
+                    <input type="file" class="form-control d-none" id="attendanceFile" accept=".pdf,.docx,.xlsx,.xls,.jpg,.jpeg,.png,.txt">
+                `;
+            }
+            
+            // Re-attach event listeners
+            const newFileInput = document.getElementById('attendanceFile');
+            uploadArea.addEventListener('click', () => {
+                newFileInput.click();
+            });
+            
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('drag-over');
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('drag-over');
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('drag-over');
+                if (e.dataTransfer.files.length) {
+                    newFileInput.files = e.dataTransfer.files;
+                    handleAttendanceFile(newFileInput.files[0]);
+                }
+            });
+            
+            newFileInput.onchange = function(e) {
+                if (e.target.files.length) {
+                    handleAttendanceFile(e.target.files[0]);
+                }
+            };
+        };
+        
+        // Toggle serving action fields
+        document.getElementById('servingActionType').onchange = function() {
+            const actionType = this.value;
+            document.getElementById('servingTransferFields').classList.add('d-none');
+            document.getElementById('servingEscalationFields').classList.add('d-none');
+            
+            if (actionType === 'transfer') {
+                document.getElementById('servingTransferFields').classList.remove('d-none');
+                // Auto-focus first transfer field
+                setTimeout(() => {
+                    document.getElementById('servingTransferDepartment').focus();
+                }, 100);
+            } else if (actionType === 'escalate') {
+                document.getElementById('servingEscalationFields').classList.remove('d-none');
+                // Auto-focus escalation reason field
+                setTimeout(() => {
+                    document.getElementById('servingEscalationReason').focus();
+                }, 100);
+            }
+        };
+        
+        document.getElementById('servingModalLoading').classList.add('d-none');
+        document.getElementById('servingCustomerInfo').classList.remove('d-none');
+        
+        // === FIX FOR "COMPLETE SERVICE ACTION" BUTTON ===
+        // Connect the button PROPERLY
+        const saveButton = document.getElementById('saveServingAction');
+        if (saveButton) {
+            // Remove any existing event listeners by cloning the button
+            const newButton = saveButton.cloneNode(true);
+            saveButton.parentNode.replaceChild(newButton, saveButton);
+            
+            // Add the event listener to the NEW button
+            document.getElementById('saveServingAction').addEventListener('click', function(event) {
+                console.log('✅ "Complete Service Action" button clicked!');
+                event.preventDefault();
+                event.stopPropagation();
+                saveServingAction();
+                return false;
+            });
+            
+            // Also set onclick for compatibility
+            document.getElementById('saveServingAction').onclick = function(event) {
+                console.log('✅ onclick handler triggered');
+                event.preventDefault();
+                saveServingAction();
+                return false;
+            };
+            
+            console.log('✅ Button connected successfully');
+        } else {
+            console.error('❌ ERROR: "Complete Service Action" button not found!');
+        }
+        
+        startServingModal.show();
+        
+    } catch (error) {
+        console.error('Error loading customer details:', error);
+        document.getElementById('servingModalLoading').classList.add('d-none');
+        alert('Error loading customer details: ' + error.message);
+    }
+}
+/**
+ * Save serving action from officer workflow modal
+ */
+async function saveServingAction() {
+    console.log('🟢 saveServingAction function called');
+    
+    const form = document.getElementById('servingActionForm');
+    const actionType = document.getElementById('servingActionType').value;
+    const officerRemarks = document.getElementById('servingOfficerRemarks').value;
+    const timeSpent = document.getElementById('servingTimeSpent').value;
+    
+    // Validation
+    if (!actionType) {
+        alert('Please select an action type.');
+        return;
+    }
+    
+    if (!officerRemarks) {
+        alert('Please enter officer remarks.');
+        return;
+    }
+    
+    if (!timeSpent || parseFloat(timeSpent) <= 0) {
+        alert('Please ensure the service timer has been started or enter a valid service time.');
+        return;
+    }
+    
+    // Additional validation for transfer
+    if (actionType === 'transfer') {
+        const transferDept = document.getElementById('servingTransferDepartment').value;
+        const transferOfficer = document.getElementById('servingTransferOfficer').value;
+        const transferInstructions = document.getElementById('servingTransferInstructions').value;
+        
+        if (!transferDept || !transferOfficer || !transferInstructions) {
+            alert('Please fill all transfer details: department, officer, and instructions.');
+            return;
+        }
+    }
+    
+    // Additional validation for escalation
+    if (actionType === 'escalate') {
+        const escalationReason = document.getElementById('servingEscalationReason').value;
+        if (!escalationReason) {
+            alert('Please enter escalation reason.');
+            return;
+        }
+    }
+    
+    // Check if this is a group visit requiring attendance sheet
+    const customerName = document.getElementById('servingCustomerName').textContent;
+    const reasonForVisit = document.getElementById('servingReason').textContent;
+    const isGroupVisit = reasonForVisit.toLowerCase().includes('group') || 
+                         reasonForVisit.toLowerCase().includes('delegation') ||
+                         reasonForVisit.toLowerCase().includes('team') ||
+                         reasonForVisit.toLowerCase().includes('committee') ||
+                         reasonForVisit.toLowerCase().includes('representatives');
+    
+    const attendanceFileInput = document.getElementById('attendanceFile');
+    const hasAttendanceFile = attendanceFileInput && attendanceFileInput.files.length > 0;
+    
+    if (isGroupVisit && !hasAttendanceFile && actionType === 'served') {
+        const proceed = confirm('This appears to be a group visit, but no attendance sheet has been uploaded. Are you sure you want to mark as served without an attendance sheet?');
+        if (!proceed) {
+            return;
+        }
+    }
+    
+    try {
+        const customerRef = db.collection('customerEntries').doc(currentCustomerId);
+        const customerDoc = await customerRef.get();
+        const customerData = customerDoc.data();
+        
+        if (!customerData) {
+            alert('Customer data not found.');
+            return;
+        }
+        
+        const officerEmail = auth.currentUser.email;
+        const officerName = auth.currentUser.displayName || auth.currentUser.email;
+        const timestamp = new Date().toISOString();
+        
+        // Convert time spent to proper format
+        const timeSpentValue = parseFloat(timeSpent) || 0;
+        const timeSpentSeconds = Math.round(timeSpentValue * 60);
+        
+        // Upload attendance sheet if provided
+        let attendanceSheetData = null;
+        if (hasAttendanceFile) {
+            try {
+                const file = attendanceFileInput.files[0];
+                const timestamp = new Date().getTime();
+                const fileExtension = file.name.split('.').pop();
+                const fileName = `attendance_${currentCustomerId}_${timestamp}.${fileExtension}`;
+                const storagePath = `attendance_sheets/${fileName}`;
+                
+                // Upload to Firebase Storage
+                const storageRef = storage.ref(storagePath);
+                const uploadTask = storageRef.put(file);
+                
+                await uploadTask;
+                
+                // Get download URL
+                const downloadURL = await uploadTask.snapshot.ref.getDownloadURL();
+                
+                attendanceSheetData = {
+                    fileName: file.name,
+                    storagePath: storagePath,
+                    downloadURL: downloadURL,
+                    fileSize: file.size,
+                    fileType: file.type,
+                    uploadedBy: officerEmail,
+                    uploadedAt: timestamp
+                };
+                
+            } catch (uploadError) {
+                console.error('Error uploading attendance sheet:', uploadError);
+                // Continue without attendance sheet
+                attendanceSheetData = null;
+            }
+        }
+        
+        // Create service action object
+        const serviceAction = {
+            officer: officerName,
+            officerEmail: officerEmail,
+            officerDepartment: 'Admin',
+            action: actionType,
+            remarks: officerRemarks,
+            timestamp: timestamp,
+            timeSpent: timeSpentValue.toFixed(1),
+            timeSpentSeconds: timeSpentSeconds
+        };
+        
+        // Add transfer details if applicable
+        if (actionType === 'transfer') {
+            serviceAction.transferDetails = {
+                toDepartment: document.getElementById('servingTransferDepartment').value,
+                toOfficer: document.getElementById('servingTransferOfficer').value,
+                instructions: document.getElementById('servingTransferInstructions').value
+            };
+        }
+        
+        // Add escalation details if applicable
+        if (actionType === 'escalate') {
+            serviceAction.escalationDetails = {
+                reason: document.getElementById('servingEscalationReason').value,
+                urgency: document.getElementById('servingEscalationUrgency').value
+            };
+        }
+        
+        // Prepare updates
+        let updates = {
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            serviceHistory: firebase.firestore.FieldValue.arrayUnion(serviceAction)
+        };
+        
+        // Determine new status
+        let newStatus = '';
+        switch(actionType) {
+            case 'in_progress':
+                newStatus = 'In Progress';
+                break;
+            case 'served':
+                newStatus = 'Served';
+                updates.timeOut = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                updates.lastServiceTime = `${timeSpentValue.toFixed(1)} min`;
+                updates.lastServiceOfficer = officerName;
+                break;
+            case 'transfer':
+                newStatus = 'Transferred';
+                updates.TransferredDepartment = document.getElementById('servingTransferDepartment').value;
+                updates.TransferredPerson = document.getElementById('servingTransferOfficer').value;
+                updates.TransferReason = document.getElementById('servingTransferInstructions').value;
+                updates.currentOfficer = document.getElementById('servingTransferOfficer').value;
+                updates.currentDepartment = document.getElementById('servingTransferDepartment').value;
+                break;
+            case 'escalate':
+                newStatus = 'Escalated';
+                break;
+        }
+        
+        updates.status = newStatus;
+        
+        // Add attendance sheet data if available
+        if (attendanceSheetData) {
+            updates.attendanceSheet = attendanceSheetData;
+            updates.hasAttendanceSheet = true;
+        }
+        
+        // Update customer entry
+        await customerRef.update(updates);
+        
+        // Sync to MySQL if enabled
+        if (window.mysqlSync && typeof window.mysqlSync.syncUpdatedCustomerEntry === 'function') {
+            try {
+                await window.mysqlSync.syncUpdatedCustomerEntry(currentCustomerId, updates);
+            } catch (mysqlError) {
+                console.warn('MySQL sync failed for service action:', mysqlError);
+            }
+        }
+        
+        // Success message
+        alert(`Service action completed successfully!\nAction: ${actionType}\nStatus: ${newStatus}\nTime Spent: ${timeSpentValue.toFixed(1)} minutes`);
+        
+        // Close modal
+        const modal = bootstrap.Modal.getInstance(document.getElementById('startServingModal'));
+        if (modal) {
+            modal.hide();
+        }
+        
+        // Refresh data
+        loadOfficerAssignments();
+        loadRecentlyServed();
+        loadEntries();
+        updateOfficerStats();
+        
+    } catch (error) {
+        console.error('Error saving service action:', error);
+        alert('Error saving service action: ' + error.message);
+    }
+}
+
+// Test function - add this at the very end of your JavaScript file
+console.log('✅ Service modal functions loaded');
+
+// Test if saveServingAction exists
+if (typeof saveServingAction === 'function') {
+    console.log('✅ saveServingAction function is defined');
+} else {
+    console.error('❌ ERROR: saveServingAction function is NOT defined!');
+}
+
+// Global variable check
+console.log('✅ currentCustomerId is:', window.currentCustomerId);
+
+// Test function - add this at the very end of your JavaScript file
+console.log('✅ Service modal functions loaded');
+
+// Test if saveServingAction exists
+if (typeof saveServingAction === 'function') {
+    console.log('✅ saveServingAction function is defined');
+} else {
+    console.error('❌ ERROR: saveServingAction function is NOT defined!');
+}
+
+// Global variable check
+console.log('✅ currentCustomerId is:', window.currentCustomerId);
     /**
      * View client history from entry
      */
@@ -6945,7 +7947,63 @@ Confidential - Office of the Registrar of Political Parties (ORPP)`;
                 bootstrap.Modal.getInstance(document.getElementById('aiWritingModal')).hide();
             });
         }
-        
+            // Add missing event listeners for search functionality
+    if (document.getElementById('searchBtn')) {
+        document.getElementById('searchBtn').addEventListener('click', performSearch);
+    }
+    
+    if (document.getElementById('clearSearch')) {
+        document.getElementById('clearSearch').addEventListener('click', clearSearch);
+    }
+    
+    if (document.getElementById('search')) {
+        document.getElementById('search').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') performSearch();
+        });
+    }
+    
+    if (document.getElementById('filter')) {
+        document.getElementById('filter').addEventListener('change', loadEntries);
+    }
+    
+    // Initialize records upload form
+    if (document.getElementById('recordsUploadForm')) {
+        document.getElementById('recordsUploadForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!this.checkValidity()) {
+                this.reportValidity();
+                return;
+            }
+            
+            const formData = {
+                reportType: document.getElementById('reportType').value,
+                reportPeriod: document.getElementById('reportPeriod').value,
+                reportTitle: document.getElementById('reportTitle').value,
+                reportDescription: document.getElementById('reportDescription').value,
+                preparedBy: document.getElementById('preparedBy').value,
+                reportDepartment: document.getElementById('reportDepartment').value,
+                confidentialityLevel: document.getElementById('confidentialityLevel').value,
+                tags: document.getElementById('reportTags').value,
+                uploadedBy: auth.currentUser.email
+            };
+            
+            await uploadReport(formData);
+        });
+    }
+    
+    // Initialize file upload
+    initializeFileUpload();
+    
+    // Initialize other components
+    initializeClientHistory();
+    initializePeakTimeAnalysis();
+    
+    // Load initial data if logged in
+    if (auth.currentUser) {
+        initializeDashboard(auth.currentUser);
+    }
+}); // Don't forget to close the event listener!
         if (document.getElementById('searchBtn')) {
             document.getElementById('searchBtn').addEventListener('click', performSearch);
         }
@@ -6997,7 +8055,22 @@ Confidential - Office of the Registrar of Political Parties (ORPP)`;
         if (document.getElementById('filterPeriod')) {
             document.getElementById('filterPeriod').addEventListener('change', loadUploadedReports);
         }
-    });
+        // Add these inside your existing DOMContentLoaded event handler
+
+// Timer controls
+document.getElementById('startTimerBtn')?.addEventListener('click', startServiceTimer);
+document.getElementById('pauseTimerBtn')?.addEventListener('click', pauseServiceTimer);
+document.getElementById('stopTimerBtn')?.addEventListener('click', stopServiceTimer);
+
+// Save serving action
+document.getElementById('saveServingAction')?.addEventListener('click', saveServingAction);
+
+// Reset timer when modal is hidden
+document.getElementById('startServingModal')?.addEventListener('hidden.bs.modal', function() {
+    resetServiceTimer();
+    clearAttendanceFile();
+    currentServingCustomerId = null;
+ });
 
     // ========== SERVICE WORKER ==========
 
