@@ -384,7 +384,7 @@
                 </div>
                 <div class="col-md-3">
                   <select class="form-select" id="qrRatingFilter">
-                    <option value="all">All Ratings</option>
+                    <option value="all">All Overall Ratings</option>
                     <option value="5">Excellent (5)</option>
                     <option value="4">Good (4)</option>
                     <option value="2-3">Fair (2-3)</option>
@@ -646,6 +646,7 @@
             <div class="col-md-6"><div class="chart-container"><canvas id="ratingDistributionChart"></canvas></div></div>
             <div class="col-md-6"><div class="chart-container"><canvas id="feedbackTrendChart"></canvas></div></div>
             <div class="col-md-6"><div class="chart-container"><canvas id="qrRatingTrendChart"></canvas></div></div>
+            <div class="col-md-6"><div class="chart-container"><canvas id="qrParameterComparisonChart"></canvas></div></div>
           </div>
 
           <!-- Peak Time Analysis -->
@@ -1896,6 +1897,7 @@
     let ratingDistributionChart = null;
     let feedbackTrendChart = null;
     let qrRatingTrendChart = null;
+    let qrParameterComparisonChart = null;
     let clientVisitTrendChart = null;
     let clientDepartmentChart = null;
     let peakTimeChart = null;
@@ -2088,6 +2090,52 @@ function formatFileSize(bytes) {
         }
         
         return timeOutMinutes - timeInMinutes;
+    }
+
+    /**
+     * Get service time with seconds precision from customer entry
+     * Returns { minutes, totalSeconds }
+     */
+    function getServiceTimeWithPrecision(entry) {
+        // First check serviceTimeSeconds (set by officer timer)
+        if (entry.serviceTimeSeconds && !isNaN(entry.serviceTimeSeconds)) {
+            const totalSeconds = parseInt(entry.serviceTimeSeconds);
+            return { minutes: parseFloat((totalSeconds / 60).toFixed(2)), totalSeconds: totalSeconds };
+        }
+
+        // Then check serviceTimeMinutes
+        if (entry.serviceTimeMinutes && !isNaN(entry.serviceTimeMinutes)) {
+            const mins = parseInt(entry.serviceTimeMinutes);
+            return { minutes: mins, totalSeconds: mins * 60 };
+        }
+
+        // Check serviceHistory for served action
+        if (entry.serviceHistory && Array.isArray(entry.serviceHistory)) {
+            const servedAction = entry.serviceHistory.find(action =>
+                action.action === 'served' || action.action === 'Served'
+            );
+            if (servedAction) {
+                if (servedAction.timeSpentSeconds && !isNaN(servedAction.timeSpentSeconds)) {
+                    const totalSeconds = parseInt(servedAction.timeSpentSeconds);
+                    return { minutes: parseFloat((totalSeconds / 60).toFixed(2)), totalSeconds: totalSeconds };
+                }
+                if (servedAction.timeSpent && !isNaN(servedAction.timeSpent)) {
+                    const mins = parseInt(servedAction.timeSpent);
+                    return { minutes: mins, totalSeconds: mins * 60 };
+                }
+            }
+        }
+
+        // Estimate from timeIn/timeOut if served
+        if (entry.status === 'Served' && entry.timeIn && entry.timeOut) {
+            const totalTime = calculateTotalTime(entry.timeIn, entry.timeOut);
+            if (totalTime !== null) {
+                const estimatedMinutes = Math.round(totalTime * 0.7);
+                return { minutes: estimatedMinutes, totalSeconds: estimatedMinutes * 60 };
+            }
+        }
+
+        return { minutes: 0, totalSeconds: 0 };
     }
 
     /**
@@ -3564,19 +3612,22 @@ function calculateAggregateTimeMetrics(entries) {
             const ratingFilter = document.getElementById('qrRatingFilter').value;
             if (ratingFilter !== 'all') {
                 if (ratingFilter === '2-3') {
-                    ratings = ratings.filter(r => r.rating === 2 || r.rating === 3);
+                    ratings = ratings.filter(r => { const v = getEffectiveOverallRating(r); return v === 2 || v === 3; });
                 } else {
                     const targetRating = parseInt(ratingFilter);
-                    ratings = ratings.filter(r => r.rating === targetRating);
+                    ratings = ratings.filter(r => getEffectiveOverallRating(r) === targetRating);
                 }
             }
 
             const searchTerm = document.getElementById('qrSearch').value.toLowerCase();
             if (searchTerm) {
                 ratings = ratings.filter(r =>
+                    (r.suggestions && r.suggestions.toLowerCase().includes(searchTerm)) ||
                     (r.comment && r.comment.toLowerCase().includes(searchTerm)) ||
                     (r.idNo && r.idNo.toLowerCase().includes(searchTerm)) ||
-                    (r.status && r.status.toLowerCase().includes(searchTerm))
+                    (r.customerName && r.customerName.toLowerCase().includes(searchTerm)) ||
+                    (r.status && r.status.toLowerCase().includes(searchTerm)) ||
+                    (r.veryPoorReason && r.veryPoorReason.toLowerCase().includes(searchTerm))
                 );
             }
 
@@ -3593,6 +3644,14 @@ function calculateAggregateTimeMetrics(entries) {
         } finally {
             qrLoading.classList.add('d-none');
         }
+    }
+
+    /**
+     * Helper to get effective overall rating from a QR rating record
+     * Supports both new form (overallRating) and legacy (rating) field
+     */
+    function getEffectiveOverallRating(r) {
+        return r.overallRating || r.rating || 0;
     }
 
     /**
@@ -3619,30 +3678,55 @@ function calculateAggregateTimeMetrics(entries) {
 
         let html = '';
         ratings.forEach((rating, index) => {
-            const ratingClass = getQrRatingClass(rating.rating);
-            const ratingText = getRatingText(rating.rating);
+            const overall = getEffectiveOverallRating(rating);
+            const ratingClass = getQrRatingClass(overall);
+            const ratingText = getRatingText(overall);
             const date = rating.submittedAt ?
                 (typeof rating.submittedAt.toDate === 'function' ?
                  rating.submittedAt.toDate().toLocaleString() :
                  new Date(rating.submittedAt).toLocaleString()) :
                 'Unknown date';
 
+            // Build parameter badges (for new multi-parameter ratings)
+            let paramBadges = '';
+            if (rating.adequacyRating || rating.easeRating || rating.speedRating) {
+                paramBadges = `
+                    <div class="d-flex flex-wrap gap-1 mt-2 mb-2">
+                        ${rating.adequacyRating ? `<span class="badge bg-${getRatingBadgeColor(rating.adequacyRating)}" title="Adequacy of Information"><i class="bi bi-info-circle"></i> Adequacy: ${rating.adequacyRating}/5</span>` : ''}
+                        ${rating.easeRating ? `<span class="badge bg-${getRatingBadgeColor(rating.easeRating)}" title="Ease of Process"><i class="bi bi-gear"></i> Ease: ${rating.easeRating}/5</span>` : ''}
+                        ${rating.speedRating ? `<span class="badge bg-${getRatingBadgeColor(rating.speedRating)}" title="Speed"><i class="bi bi-lightning"></i> Speed: ${rating.speedRating}/5</span>` : ''}
+                    </div>
+                `;
+            }
+
             html += `
                 <div class="rating-card ${ratingClass}">
                     <div class="row">
                         <div class="col-md-8">
                             <div class="d-flex align-items-center mb-2">
-                                <span class="qr-rating-badge bg-${getRatingBadgeColor(rating.rating)} me-2">
-                                    ${rating.rating}/5 - ${ratingText}
+                                <span class="qr-rating-badge bg-${getRatingBadgeColor(overall)} me-2">
+                                    Overall: ${overall}/5 - ${ratingText}
                                 </span>
                                 <small class="text-muted">${date}</small>
                             </div>
+                            ${paramBadges}
                             ${rating.idNo ? `<p class="mb-1"><strong>ID No:</strong> ${rating.idNo}</p>` : ''}
+                            ${rating.customerName ? `<p class="mb-1"><strong>Customer:</strong> ${rating.customerName}</p>` : ''}
                             ${rating.status ? `<p class="mb-1"><strong>Status:</strong> ${rating.status}</p>` : ''}
                             ${rating.source ? `<p class="mb-1"><strong>Source:</strong> ${rating.source}</p>` : ''}
+                            ${rating.suggestions ? `
+                                <div class="feedback-text">
+                                    <strong>Suggestions:</strong> ${rating.suggestions}
+                                </div>
+                            ` : ''}
                             ${rating.comment ? `
                                 <div class="feedback-text">
                                     <strong>Comment:</strong> ${rating.comment}
+                                </div>
+                            ` : ''}
+                            ${rating.veryPoorReason ? `
+                                <div class="feedback-text" style="border-left: 3px solid #dc3545; padding-left: 8px;">
+                                    <strong class="text-danger">Reason for Poor Rating:</strong> ${rating.veryPoorReason}
                                 </div>
                             ` : ''}
                         </div>
@@ -3672,18 +3756,34 @@ function calculateAggregateTimeMetrics(entries) {
         if (!summaryContainer) return;
 
         const total = ratings.length;
-        const excellent = ratings.filter(r => r.rating === 5).length;
-        const good = ratings.filter(r => r.rating === 4).length;
-        const fair = ratings.filter(r => r.rating === 2 || r.rating === 3).length;
-        const poor = ratings.filter(r => r.rating === 1).length;
-        const withComments = ratings.filter(r => r.comment && r.comment.trim()).length;
+        // Use overallRating (new form) or rating (legacy) for overall counts
+        const excellent = ratings.filter(r => getEffectiveOverallRating(r) === 5).length;
+        const good = ratings.filter(r => getEffectiveOverallRating(r) === 4).length;
+        const fair = ratings.filter(r => { const v = getEffectiveOverallRating(r); return v === 2 || v === 3; }).length;
+        const poor = ratings.filter(r => getEffectiveOverallRating(r) === 1).length;
+        const withFeedback = ratings.filter(r => 
+            (r.suggestions && r.suggestions.trim()) || 
+            (r.comment && r.comment.trim()) || 
+            (r.veryPoorReason && r.veryPoorReason.trim())
+        ).length;
 
         const excellentPercent = total > 0 ? Math.round((excellent / total) * 100) : 0;
         const goodPercent = total > 0 ? Math.round((good / total) * 100) : 0;
         const fairPercent = total > 0 ? Math.round((fair / total) * 100) : 0;
         const poorPercent = total > 0 ? Math.round((poor / total) * 100) : 0;
 
+        // Calculate parameter averages (for new multi-param ratings)
+        const withParams = ratings.filter(r => r.adequacyRating || r.easeRating || r.speedRating);
+        const avgAdequacy = withParams.length > 0 ? (withParams.reduce((s, r) => s + (r.adequacyRating || 0), 0) / withParams.length).toFixed(1) : 'N/A';
+        const avgEase = withParams.length > 0 ? (withParams.reduce((s, r) => s + (r.easeRating || 0), 0) / withParams.length).toFixed(1) : 'N/A';
+        const avgSpeed = withParams.length > 0 ? (withParams.reduce((s, r) => s + (r.speedRating || 0), 0) / withParams.length).toFixed(1) : 'N/A';
+        const avgOverall = total > 0 ? (ratings.reduce((s, r) => s + getEffectiveOverallRating(r), 0) / total).toFixed(1) : 'N/A';
+
         summaryContainer.innerHTML = `
+            <!-- Overall Rating Distribution -->
+            <div class="col-12 mb-3">
+                <h6 class="fw-bold text-primary mb-2"><i class="bi bi-bar-chart-fill"></i> Overall Service Rating Distribution</h6>
+            </div>
             <div class="col-md-2 text-center">
                 <div class="card bg-primary text-white">
                     <div class="card-body py-2">
@@ -3731,8 +3831,45 @@ function calculateAggregateTimeMetrics(entries) {
             <div class="col-md-2 text-center">
                 <div class="card bg-secondary text-white">
                     <div class="card-body py-2">
-                        <h6 class="card-title mb-0">With Comments</h6>
-                        <h4 class="mb-0">${withComments}</h4>
+                        <h6 class="card-title mb-0">With Feedback</h6>
+                        <h4 class="mb-0">${withFeedback}</h4>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Parameter Averages -->
+            <div class="col-12 mt-3 mb-2">
+                <h6 class="fw-bold text-primary mb-2"><i class="bi bi-speedometer2"></i> Service Parameter Averages</h6>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="card border-primary">
+                    <div class="card-body py-2">
+                        <h6 class="card-title mb-0 text-muted">Adequacy of Info</h6>
+                        <h4 class="mb-0 text-primary">${avgAdequacy}<small>/5</small></h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="card border-info">
+                    <div class="card-body py-2">
+                        <h6 class="card-title mb-0 text-muted">Ease of Process</h6>
+                        <h4 class="mb-0 text-info">${avgEase}<small>/5</small></h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="card border-warning">
+                    <div class="card-body py-2">
+                        <h6 class="card-title mb-0 text-muted">Speed</h6>
+                        <h4 class="mb-0 text-warning">${avgSpeed}<small>/5</small></h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="card border-success">
+                    <div class="card-body py-2">
+                        <h6 class="card-title mb-0 text-muted">Overall Service</h6>
+                        <h4 class="mb-0 text-success">${avgOverall}<small>/5</small></h4>
                     </div>
                 </div>
             </div>
@@ -3767,19 +3904,30 @@ function calculateAggregateTimeMetrics(entries) {
         try {
             const doc = await db.collection('customerRatings').doc(ratingId).get();
             const rating = doc.data();
+            const overall = getEffectiveOverallRating(rating);
 
-            const details = `
-                <strong>Rating:</strong> ${rating.rating}/5 - ${getRatingText(rating.rating)}<br>
-                <strong>Date:</strong> ${rating.submittedAt ?
-                    (typeof rating.submittedAt.toDate === 'function' ?
-                     rating.submittedAt.toDate().toLocaleString() :
-                     new Date(rating.submittedAt).toLocaleString()) :
-                    'Unknown date'}<br>
-                ${rating.idNo ? `<strong>ID No:</strong> ${rating.idNo}<br>` : ''}
-                ${rating.status ? `<strong>Status:</strong> ${rating.status}<br>` : ''}
-                ${rating.source ? `<strong>Source:</strong> ${rating.source}<br>` : ''}
-                ${rating.comment ? `<strong>Comment:</strong> ${rating.comment}<br>` : ''}
-            `;
+            const dateStr = rating.submittedAt ?
+                (typeof rating.submittedAt.toDate === 'function' ?
+                 rating.submittedAt.toDate().toLocaleString() :
+                 new Date(rating.submittedAt).toLocaleString()) :
+                'Unknown date';
+
+            let details = `=== QR RATING DETAILS ===\n\n`;
+            details += `Date: ${dateStr}\n`;
+            if (rating.idNo) details += `ID No: ${rating.idNo}\n`;
+            if (rating.customerName) details += `Customer: ${rating.customerName}\n`;
+            if (rating.status) details += `Status: ${rating.status}\n`;
+            if (rating.source) details += `Source: ${rating.source}\n`;
+            if (rating.language) details += `Language: ${rating.language === 'sw' ? 'Swahili' : 'English'}\n`;
+            details += `\n=== SERVICE RATINGS ===\n`;
+            if (rating.adequacyRating) details += `Adequacy of Information: ${rating.adequacyRating}/5 - ${getRatingText(rating.adequacyRating)}\n`;
+            if (rating.easeRating) details += `Ease of Process: ${rating.easeRating}/5 - ${getRatingText(rating.easeRating)}\n`;
+            if (rating.speedRating) details += `Speed: ${rating.speedRating}/5 - ${getRatingText(rating.speedRating)}\n`;
+            details += `Overall Service Rating: ${overall}/5 - ${getRatingText(overall)}\n`;
+            if (rating.suggestions) details += `\n=== SUGGESTIONS ===\n${rating.suggestions}\n`;
+            if (rating.veryPoorReason) details += `\n=== REASON FOR POOR RATING ===\n${rating.veryPoorReason}\n`;
+            if (rating.comment) details += `\n=== COMMENT ===\n${rating.comment}\n`;
+            if (rating.customerEntryId) details += `\nLinked Entry ID: ${rating.customerEntryId}\n`;
 
             alert(details);
         } catch (error) {
@@ -3835,7 +3983,7 @@ function calculateAggregateTimeMetrics(entries) {
             const ratings = snapshot.docs.map(doc => doc.data());
 
             const totalQrRatings = ratings.length;
-            const totalRating = ratings.reduce((sum, r) => sum + (r.rating || 0), 0);
+            const totalRating = ratings.reduce((sum, r) => sum + getEffectiveOverallRating(r), 0);
             const avgQrRating = totalQrRatings > 0 ? (totalRating / totalQrRatings).toFixed(1) : 0;
 
             const customerSnapshot = await db.collection('customerEntries')
@@ -4265,9 +4413,9 @@ function calculateAggregateTimeMetrics(entries) {
     }
 
     /**
-     * Render QR rating trend chart
+     * Render QR rating trend chart with parameter breakdown
      */
-    function renderQrRatingTrendChart(labels, data) {
+    function renderQrRatingTrendChart(labels, overallData, adequacyData, easeData, speedData) {
         const canvas = document.getElementById('qrRatingTrendChart');
         if (!canvas) return;
 
@@ -4277,27 +4425,69 @@ function calculateAggregateTimeMetrics(entries) {
         }
 
         try {
+            const datasets = [{
+                label: 'Overall Rating (Avg)',
+                data: overallData,
+                borderColor: '#9C27B0',
+                backgroundColor: 'rgba(156, 39, 176, 0.15)',
+                fill: true,
+                tension: 0.4,
+                borderWidth: 3
+            }];
+
+            // Only add parameter datasets if we have data
+            if (adequacyData && adequacyData.some(v => v > 0)) {
+                datasets.push({
+                    label: 'Adequacy (Avg)',
+                    data: adequacyData,
+                    borderColor: '#1A56DB',
+                    backgroundColor: 'rgba(26, 86, 219, 0.05)',
+                    fill: false,
+                    tension: 0.4,
+                    borderWidth: 2,
+                    borderDash: [5, 5]
+                });
+            }
+            if (easeData && easeData.some(v => v > 0)) {
+                datasets.push({
+                    label: 'Ease (Avg)',
+                    data: easeData,
+                    borderColor: '#17a2b8',
+                    backgroundColor: 'rgba(23, 162, 184, 0.05)',
+                    fill: false,
+                    tension: 0.4,
+                    borderWidth: 2,
+                    borderDash: [5, 5]
+                });
+            }
+            if (speedData && speedData.some(v => v > 0)) {
+                datasets.push({
+                    label: 'Speed (Avg)',
+                    data: speedData,
+                    borderColor: '#ffc107',
+                    backgroundColor: 'rgba(255, 193, 7, 0.05)',
+                    fill: false,
+                    tension: 0.4,
+                    borderWidth: 2,
+                    borderDash: [5, 5]
+                });
+            }
+
             qrRatingTrendChart = new Chart(ctx, {
                 type: 'line',
                 data: {
                     labels,
-                    datasets: [{
-                        label: 'QR Ratings Count',
-                        data,
-                        borderColor: '#9C27B0',
-                        backgroundColor: 'rgba(156, 39, 176, 0.2)',
-                        fill: true,
-                        tension: 0.4
-                    }]
+                    datasets
                 },
                 options: {
                     responsive: true,
                     plugins: {
-                        legend: { display: true, position: 'top' }
+                        legend: { display: true, position: 'top' },
+                        title: { display: true, text: 'QR Rating Trends by Parameter' }
                     },
                     scales: {
                         x: { title: { display: true, text: 'Date' } },
-                        y: { title: { display: true, text: 'Number of Ratings' }, beginAtZero: true }
+                        y: { title: { display: true, text: 'Average Rating' }, beginAtZero: true, max: 5 }
                     }
                 }
             });
@@ -4390,36 +4580,115 @@ function calculateAggregateTimeMetrics(entries) {
         });
         renderFeedbackTrendChart(feedbackDates, feedbackRates);
 
-        // QR Rating Trend Chart
+        // QR Rating Trend Chart + Parameter Comparison Chart
         updateQrRatingTrendChart();
+        updateQrParameterComparisonChart();
     }
 
     /**
-     * Update QR rating trend chart
+     * Update QR parameter comparison bar chart
+     */
+    async function updateQrParameterComparisonChart() {
+        try {
+            const canvas = document.getElementById('qrParameterComparisonChart');
+            if (!canvas) return;
+
+            const snapshot = await db.collection('customerRatings').get();
+            const ratings = snapshot.docs.map(doc => doc.data());
+            
+            if (ratings.length === 0) return;
+
+            const withParams = ratings.filter(r => r.adequacyRating || r.easeRating || r.speedRating);
+            
+            const avgAdequacy = withParams.length > 0 ? parseFloat((withParams.reduce((s, r) => s + (r.adequacyRating || 0), 0) / withParams.length).toFixed(2)) : 0;
+            const avgEase = withParams.length > 0 ? parseFloat((withParams.reduce((s, r) => s + (r.easeRating || 0), 0) / withParams.length).toFixed(2)) : 0;
+            const avgSpeed = withParams.length > 0 ? parseFloat((withParams.reduce((s, r) => s + (r.speedRating || 0), 0) / withParams.length).toFixed(2)) : 0;
+            const avgOverall = parseFloat((ratings.reduce((s, r) => s + getEffectiveOverallRating(r), 0) / ratings.length).toFixed(2));
+
+            const ctx = canvas.getContext('2d');
+            if (qrParameterComparisonChart) {
+                qrParameterComparisonChart.destroy();
+            }
+
+            qrParameterComparisonChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Adequacy of Info', 'Ease of Process', 'Speed', 'Overall Service'],
+                    datasets: [{
+                        label: 'Average Rating',
+                        data: [avgAdequacy, avgEase, avgSpeed, avgOverall],
+                        backgroundColor: [
+                            'rgba(26, 86, 219, 0.7)',
+                            'rgba(23, 162, 184, 0.7)',
+                            'rgba(255, 193, 7, 0.7)',
+                            'rgba(40, 167, 69, 0.7)'
+                        ],
+                        borderColor: [
+                            '#1A56DB',
+                            '#17a2b8',
+                            '#ffc107',
+                            '#28a745'
+                        ],
+                        borderWidth: 2,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        title: { display: true, text: 'QR Service Parameter Comparison' }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            max: 5,
+                            title: { display: true, text: 'Average Rating' }
+                        }
+                    }
+                }
+            });
+        } catch (error) {
+            console.error('Error updating QR parameter comparison chart:', error);
+        }
+    }
+
+    /**
+     * Update QR rating trend chart with parameter averages per date
      */
     async function updateQrRatingTrendChart() {
         try {
             const snapshot = await db.collection('customerRatings').get();
             const ratings = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 
-            const qrData = ratings.reduce((acc, rating) => {
+            const qrData = {};
+            ratings.forEach(rating => {
                 let date;
                 if (rating.submittedAt && typeof rating.submittedAt.toDate === 'function') {
                     date = rating.submittedAt.toDate().toISOString().split('T')[0];
                 } else if (rating.submittedAt) {
                     date = new Date(rating.submittedAt).toISOString().split('T')[0];
                 } else {
-                    return acc;
+                    return;
                 }
 
-                acc[date] = (acc[date] || 0) + 1;
-                return acc;
-            }, {});
+                if (!qrData[date]) {
+                    qrData[date] = { overallSum: 0, adequacySum: 0, easeSum: 0, speedSum: 0, count: 0 };
+                }
+                qrData[date].overallSum += getEffectiveOverallRating(rating);
+                qrData[date].adequacySum += (rating.adequacyRating || 0);
+                qrData[date].easeSum += (rating.easeRating || 0);
+                qrData[date].speedSum += (rating.speedRating || 0);
+                qrData[date].count++;
+            });
 
             const qrDates = Object.keys(qrData).sort();
-            const qrCounts = qrDates.map(date => qrData[date]);
+            const overallAvgs = qrDates.map(d => parseFloat((qrData[d].overallSum / qrData[d].count).toFixed(2)));
+            const adequacyAvgs = qrDates.map(d => qrData[d].adequacySum > 0 ? parseFloat((qrData[d].adequacySum / qrData[d].count).toFixed(2)) : 0);
+            const easeAvgs = qrDates.map(d => qrData[d].easeSum > 0 ? parseFloat((qrData[d].easeSum / qrData[d].count).toFixed(2)) : 0);
+            const speedAvgs = qrDates.map(d => qrData[d].speedSum > 0 ? parseFloat((qrData[d].speedSum / qrData[d].count).toFixed(2)) : 0);
 
-            renderQrRatingTrendChart(qrDates, qrCounts);
+            renderQrRatingTrendChart(qrDates, overallAvgs, adequacyAvgs, easeAvgs, speedAvgs);
         } catch (error) {
             console.error('Error updating QR rating trend chart:', error);
         }
@@ -4470,9 +4739,9 @@ function initializeRealTimeCharts() {
             document.getElementById('kpiTotal').textContent = total;
             document.getElementById('kpiPending').textContent = pending;
             document.getElementById('kpiServedToday').textContent = servedToday;
-            document.getElementById('kpiAvgWait').textContent = `${avgWait} min`;
-            document.getElementById('kpiAvgServiceTime').textContent = `${avgServiceTime} min`;
-            document.getElementById('kpiAvgTotalTime').textContent = `${avgTotalTime} min`;
+            document.getElementById('kpiAvgWait').textContent = formatTimeString(timeMetrics.avgWaitingSeconds) || `${avgWait} min`;
+            document.getElementById('kpiAvgServiceTime').textContent = formatTimeString(timeMetrics.avgServiceSeconds) || `${avgServiceTime} min`;
+            document.getElementById('kpiAvgTotalTime').textContent = formatTimeString(timeMetrics.avgTotalSeconds) || `${avgTotalTime} min`;
             document.getElementById('kpiFeedbackRate').textContent = `${feedbackRate}%`;
             document.getElementById('kpiAvgRating').textContent = avgRating;
 
@@ -6687,8 +6956,10 @@ console.log('✅ currentCustomerId is:', window.currentCustomerId);
 
         // Enhanced QR Ratings CSV
         const qrHeaders = [
-            'S/N', 'Rating', 'ID Number', 'Customer Status', 'Feedback Comment', 
-            'Submitted Date', 'Submitted Time', 'Rating Source', 'Service Category'
+            'S/N', 'Overall Rating', 'Adequacy of Info', 'Ease of Process', 'Speed',
+            'ID Number', 'Customer Name', 'Customer Status', 'Suggestions', 
+            'Reason for Poor Rating', 'Submitted Date', 'Submitted Time', 
+            'Rating Source', 'Language'
         ];
 
         const qrRows = qrRatings.map((rating, index) => {
@@ -6703,16 +6974,23 @@ console.log('✅ currentCustomerId is:', window.currentCustomerId);
                 submittedTime = dateObj.toLocaleTimeString();
             }
 
+            const overall = getEffectiveOverallRating(rating);
+
             return [
                 index + 1,
-                `${rating.rating}/5 - ${getRatingText(rating.rating)}`,
+                `${overall}/5 - ${getRatingText(overall)}`,
+                rating.adequacyRating ? `${rating.adequacyRating}/5` : 'N/A',
+                rating.easeRating ? `${rating.easeRating}/5` : 'N/A',
+                rating.speedRating ? `${rating.speedRating}/5` : 'N/A',
                 maskSensitiveData(rating.idNo),
+                rating.customerName || '',
                 rating.status || '',
-                rating.comment || '',
+                rating.suggestions || rating.comment || '',
+                rating.veryPoorReason || '',
                 submittedDate,
                 submittedTime,
                 rating.source || 'QR Code',
-                rating.serviceCategory || 'General'
+                rating.language === 'sw' ? 'Swahili' : 'English'
             ];
         });
 
@@ -6734,13 +7012,20 @@ console.log('✅ currentCustomerId is:', window.currentCustomerId);
         
         const serviceRate = totalCustomers > 0 ? Math.round((servedCustomers / totalCustomers) * 100) : 0;
         
-        // QR Ratings Summary
+        // QR Ratings Summary - use overallRating (new) or rating (legacy)
         const totalQrRatings = qrRatings.length;
-        const excellentRatings = qrRatings.filter(r => r.rating === 5).length;
-        const goodRatings = qrRatings.filter(r => r.rating === 4).length;
-        const fairRatings = qrRatings.filter(r => r.rating === 2 || r.rating === 3).length;
-        const poorRatings = qrRatings.filter(r => r.rating === 1).length;
+        const excellentRatings = qrRatings.filter(r => getEffectiveOverallRating(r) === 5).length;
+        const goodRatings = qrRatings.filter(r => getEffectiveOverallRating(r) === 4).length;
+        const fairRatings = qrRatings.filter(r => { const v = getEffectiveOverallRating(r); return v === 2 || v === 3; }).length;
+        const poorRatings = qrRatings.filter(r => getEffectiveOverallRating(r) === 1).length;
         const qrResponseRate = servedCustomers > 0 ? Math.round((totalQrRatings / servedCustomers) * 100) : 0;
+
+        // Parameter averages
+        const qrWithParams = qrRatings.filter(r => r.adequacyRating || r.easeRating || r.speedRating);
+        const csvAvgAdequacy = qrWithParams.length > 0 ? (qrWithParams.reduce((s, r) => s + (r.adequacyRating || 0), 0) / qrWithParams.length).toFixed(1) : 'N/A';
+        const csvAvgEase = qrWithParams.length > 0 ? (qrWithParams.reduce((s, r) => s + (r.easeRating || 0), 0) / qrWithParams.length).toFixed(1) : 'N/A';
+        const csvAvgSpeed = qrWithParams.length > 0 ? (qrWithParams.reduce((s, r) => s + (r.speedRating || 0), 0) / qrWithParams.length).toFixed(1) : 'N/A';
+        const csvAvgOverall = totalQrRatings > 0 ? (qrRatings.reduce((s, r) => s + getEffectiveOverallRating(r), 0) / totalQrRatings).toFixed(1) : 'N/A';
 
         const summaryCSV = `ORPP CUSTOMER SERVICE MANAGEMENT SYSTEM - COMPREHENSIVE REPORT
 Generated for Period: ${startDate} to ${endDate}
@@ -6763,13 +7048,19 @@ Entries with Time Data,${timeMetrics.entriesWithTimeData}
 Entries without Time Data,${totalCustomers - timeMetrics.entriesWithTimeData}
 Data Completeness Rate,${Math.round((timeMetrics.entriesWithTimeData / totalCustomers) * 100)}%
 
-CUSTOMER FEEDBACK SUMMARY:
+CUSTOMER FEEDBACK SUMMARY (QR CODE RATINGS):
 Total QR Ratings Received,${totalQrRatings}
 Excellent Ratings (5/5),${excellentRatings}
 Good Ratings (4/5),${goodRatings}
 Fair Ratings (2-3/5),${fairRatings}
 Poor Ratings (1/5),${poorRatings}
 Customer Feedback Response Rate,${qrResponseRate}%
+
+SERVICE PARAMETER AVERAGES (QR RATINGS):
+Average Adequacy of Information,${csvAvgAdequacy}/5
+Average Ease of Process,${csvAvgEase}/5
+Average Speed,${csvAvgSpeed}/5
+Average Overall Service Rating,${csvAvgOverall}/5
 
 DEPARTMENT PERFORMANCE SUMMARY:`;
 
@@ -6892,13 +7183,20 @@ Confidential - Office of the Registrar of Political Parties (ORPP)`;
         const avgServiceTime = timeMetrics.avgServiceTime;
         const avgTotalTime = timeMetrics.avgTotalTime;
 
-        // QR Ratings Summary
+        // QR Ratings Summary - use overallRating (new) or rating (legacy)
         const totalQrRatings = qrRatings.length;
-        const excellentRatings = qrRatings.filter(r => r.rating === 5).length;
-        const goodRatings = qrRatings.filter(r => r.rating === 4).length;
-        const fairRatings = qrRatings.filter(r => r.rating === 2 || r.rating === 3).length;
-        const poorRatings = qrRatings.filter(r => r.rating === 1).length;
+        const excellentRatings = qrRatings.filter(r => getEffectiveOverallRating(r) === 5).length;
+        const goodRatings = qrRatings.filter(r => getEffectiveOverallRating(r) === 4).length;
+        const fairRatings = qrRatings.filter(r => { const v = getEffectiveOverallRating(r); return v === 2 || v === 3; }).length;
+        const poorRatings = qrRatings.filter(r => getEffectiveOverallRating(r) === 1).length;
         const qrResponseRate = servedCustomers > 0 ? Math.round((totalQrRatings / servedCustomers) * 100) : 0;
+
+        // Parameter averages for PDF
+        const pdfWithParams = qrRatings.filter(r => r.adequacyRating || r.easeRating || r.speedRating);
+        const pdfAvgAdequacy = pdfWithParams.length > 0 ? (pdfWithParams.reduce((s, r) => s + (r.adequacyRating || 0), 0) / pdfWithParams.length).toFixed(1) : 'N/A';
+        const pdfAvgEase = pdfWithParams.length > 0 ? (pdfWithParams.reduce((s, r) => s + (r.easeRating || 0), 0) / pdfWithParams.length).toFixed(1) : 'N/A';
+        const pdfAvgSpeed = pdfWithParams.length > 0 ? (pdfWithParams.reduce((s, r) => s + (r.speedRating || 0), 0) / pdfWithParams.length).toFixed(1) : 'N/A';
+        const pdfAvgOverall = totalQrRatings > 0 ? (qrRatings.reduce((s, r) => s + getEffectiveOverallRating(r), 0) / totalQrRatings).toFixed(1) : 'N/A';
 
         doc.setFontSize(10);
         doc.setFont('helvetica', 'normal');
@@ -6923,7 +7221,7 @@ Confidential - Office of the Registrar of Political Parties (ORPP)`;
 
         // Customer Feedback Metrics
         doc.setFont('helvetica', 'bold');
-        doc.text('CUSTOMER FEEDBACK SUMMARY:', 14, yPosition);
+        doc.text('CUSTOMER FEEDBACK SUMMARY (QR CODE RATINGS):', 14, yPosition);
         yPosition += 6;
         doc.setFont('helvetica', 'normal');
         doc.text(`• Total QR Ratings Received: ${totalQrRatings}`, 20, yPosition);
@@ -6935,6 +7233,18 @@ Confidential - Office of the Registrar of Political Parties (ORPP)`;
         doc.text(`• Fair Ratings (2-3/5): ${fairRatings}`, 20, yPosition);
         yPosition += 6;
         doc.text(`• Poor Ratings (1/5): ${poorRatings}`, 20, yPosition);
+        yPosition += 8;
+        doc.setFont('helvetica', 'bold');
+        doc.text('SERVICE PARAMETER AVERAGES:', 14, yPosition);
+        yPosition += 6;
+        doc.setFont('helvetica', 'normal');
+        doc.text(`• Adequacy of Information: ${pdfAvgAdequacy}/5`, 20, yPosition);
+        yPosition += 6;
+        doc.text(`• Ease of Process: ${pdfAvgEase}/5`, 20, yPosition);
+        yPosition += 6;
+        doc.text(`• Speed: ${pdfAvgSpeed}/5`, 20, yPosition);
+        yPosition += 6;
+        doc.text(`• Overall Service Rating: ${pdfAvgOverall}/5`, 20, yPosition);
         yPosition += 6;
         doc.text(`• Customer Feedback Response Rate: ${qrResponseRate}%`, 20, yPosition);
         yPosition += 15;
@@ -7044,30 +7354,37 @@ Confidential - Office of the Registrar of Political Parties (ORPP)`;
                     submittedDate = dateObj.toLocaleDateString();
                 }
 
+                const overall = getEffectiveOverallRating(rating);
+                const feedback = rating.suggestions || rating.comment || '';
+
                 return [
                     (index + 1).toString(),
-                    `${rating.rating}/5`,
+                    `${overall}/5`,
+                    rating.adequacyRating ? `${rating.adequacyRating}/5` : '-',
+                    rating.easeRating ? `${rating.easeRating}/5` : '-',
+                    rating.speedRating ? `${rating.speedRating}/5` : '-',
                     maskSensitiveData(rating.idNo),
-                    rating.status || '',
-                    rating.comment ? (rating.comment.length > 50 ? rating.comment.substring(0, 50) + '...' : rating.comment) : '',
+                    feedback ? (feedback.length > 40 ? feedback.substring(0, 40) + '...' : feedback) : '',
                     submittedDate
                 ];
             });
 
             doc.autoTable({
                 startY: yPosition,
-                head: [['S/N', 'Rating', 'ID Number', 'Status', 'Comment', 'Date']],
+                head: [['S/N', 'Overall', 'Adequacy', 'Ease', 'Speed', 'ID No', 'Feedback', 'Date']],
                 body: qrTableData,
                 theme: 'grid',
                 headStyles: { fillColor: [26, 86, 219] },
                 styles: { fontSize: 7 },
                 columnStyles: {
-                    0: { cellWidth: 10 },
-                    1: { cellWidth: 15 },
-                    2: { cellWidth: 25 },
-                    3: { cellWidth: 20 },
-                    4: { cellWidth: 40 },
-                    5: { cellWidth: 20 }
+                    0: { cellWidth: 8 },
+                    1: { cellWidth: 14 },
+                    2: { cellWidth: 16 },
+                    3: { cellWidth: 14 },
+                    4: { cellWidth: 14 },
+                    5: { cellWidth: 22 },
+                    6: { cellWidth: 32 },
+                    7: { cellWidth: 18 }
                 }
             });
         }
@@ -7349,29 +7666,37 @@ Confidential - Office of the Registrar of Political Parties (ORPP)`;
                 ]
             });
 
-            // Create QR Ratings distribution table
+            // Create QR Ratings distribution table (uses overallRating/rating)
             const qrRatingDistribution = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0};
             qrRatings.forEach(rating => {
-                if (rating.rating >= 1 && rating.rating <= 5) {
-                    qrRatingDistribution[rating.rating]++;
+                const overall = getEffectiveOverallRating(rating);
+                if (overall >= 1 && overall <= 5) {
+                    qrRatingDistribution[overall]++;
                 }
             });
 
             const totalQrRatings = qrRatings.length;
             const qrAverageRating = totalQrRatings > 0 ? 
-                (qrRatings.reduce((sum, r) => sum + r.rating, 0) / totalQrRatings).toFixed(1) : 0;
+                (qrRatings.reduce((sum, r) => sum + getEffectiveOverallRating(r), 0) / totalQrRatings).toFixed(1) : 0;
 
+            // Parameter averages for DOCX
+            const docxWithParams = qrRatings.filter(r => r.adequacyRating || r.easeRating || r.speedRating);
+            const docxAvgAdequacy = docxWithParams.length > 0 ? (docxWithParams.reduce((s, r) => s + (r.adequacyRating || 0), 0) / docxWithParams.length).toFixed(1) : 'N/A';
+            const docxAvgEase = docxWithParams.length > 0 ? (docxWithParams.reduce((s, r) => s + (r.easeRating || 0), 0) / docxWithParams.length).toFixed(1) : 'N/A';
+            const docxAvgSpeed = docxWithParams.length > 0 ? (docxWithParams.reduce((s, r) => s + (r.speedRating || 0), 0) / docxWithParams.length).toFixed(1) : 'N/A';
+
+            // Overall rating distribution table
             const qrRatingsTable = new Table({
                 rows: [
                     new TableRow({
                         children: [
-                            createHeaderCell('QR Rating'),
+                            createHeaderCell('Overall Rating'),
                             createHeaderCell('1 (Poor)'),
                             createHeaderCell('2 (Fair)'),
                             createHeaderCell('3 (Fair)'),
                             createHeaderCell('4 (Good)'),
                             createHeaderCell('5 (Excellent)'),
-                            createHeaderCell('Average Rating')
+                            createHeaderCell('Average')
                         ]
                     }),
                     new TableRow({
@@ -7383,6 +7708,30 @@ Confidential - Office of the Registrar of Political Parties (ORPP)`;
                             createCell((qrRatingDistribution[4] || 0).toString(), qrRatingDistribution[4] > 0),
                             createCell((qrRatingDistribution[5] || 0).toString(), qrRatingDistribution[5] > 0),
                             createCell(qrAverageRating.toString(), true)
+                        ]
+                    })
+                ]
+            });
+
+            // Service parameter averages table for DOCX
+            const qrParameterTable = new Table({
+                rows: [
+                    new TableRow({
+                        children: [
+                            createHeaderCell('Service Parameter'),
+                            createHeaderCell('Adequacy of Information'),
+                            createHeaderCell('Ease of Process'),
+                            createHeaderCell('Speed'),
+                            createHeaderCell('Overall Service')
+                        ]
+                    }),
+                    new TableRow({
+                        children: [
+                            createCell('Average Rating'),
+                            createCell(`${docxAvgAdequacy}/5`, true),
+                            createCell(`${docxAvgEase}/5`, true),
+                            createCell(`${docxAvgSpeed}/5`, true),
+                            createCell(`${qrAverageRating}/5`, true)
                         ]
                     })
                 ]
@@ -7780,13 +8129,30 @@ Confidential - Office of the Registrar of Political Parties (ORPP)`;
                         }),
                         new Paragraph({
                             children: [new TextRun({
-                                text: `Average QR Rating: ${qrAverageRating} out of 5`,
+                                text: `Average Overall Service Rating: ${qrAverageRating} out of 5`,
                                 color: ORPP_COLORS.secondary,
                                 bold: true
                             })],
-                            spacing: { after: 300 }
+                            spacing: { after: 200 }
+                        }),
+                        new Paragraph({
+                            children: [new TextRun({
+                                text: 'Overall Service Rating Distribution:',
+                                bold: true,
+                                color: ORPP_COLORS.dark
+                            })],
+                            spacing: { after: 150 }
                         }),
                         qrRatingsTable,
+                        new Paragraph({
+                            children: [new TextRun({
+                                text: 'Service Parameter Averages:',
+                                bold: true,
+                                color: ORPP_COLORS.dark
+                            })],
+                            spacing: { before: 300, after: 150 }
+                        }),
+                        qrParameterTable,
 
                         // 4.0 OBSERVATIONS
                         new Paragraph({

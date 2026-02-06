@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ORPP • Your Feedback Matters</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+  <style>
+    :root {
+      --orpp-blue: #0d47a1;
+      --orpp-light: #e3f2fd;
+    }
+
+    body {
+      background: linear-gradient(135deg, #0d47a1 0%, #1976d2 100%);
+      min-height: 100vh;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      padding: 20px 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .feedback-card {
+      width: 100%;
+      max-width: 700px;
+      background: white;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+
+    /* Header */
+    .header {
+      background: var(--orpp-blue);
+      color: white;
+      padding: 45px 20px 35px;
+      text-align: center;
+      position: relative;
+    }
+
+    .header img {
+      height: 80px;
+      margin-bottom: 15px;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+    }
+
+    .header h3 {
+      font-weight: 700;
+      margin: 5px 0;
+      font-size: 1.5rem;
+    }
+
+    .header p {
+      font-size: 1.1rem;
+      opacity: 0.95;
+    }
+
+    .lang-toggle {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      display: flex;
+      gap: 8px;
+      background: rgba(255,255,255,0.25);
+      padding: 6px 12px;
+      border-radius: 30px;
+      backdrop-filter: blur(4px);
+    }
+
+    .lang-toggle a {
+      font-size: 1rem;
+      font-weight: 600;
+      color: white;
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 20px;
+      transition: 0.25s ease;
+    }
+
+    .lang-toggle a.active {
+      background: white;
+      color: var(--orpp-blue);
+    }
+
+    .rating-container {
+      margin: 20px 0;
+    }
+
+    .rating-item {
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .rating-item:last-child {
+      border-bottom: none;
+    }
+
+    .rating-label {
+      font-weight: 600;
+      color: var(--orpp-blue);
+      margin-bottom: 10px;
+      font-size: 1.05rem;
+    }
+
+    .rating-options {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .rating-option {
+      flex: 1;
+      text-align: center;
+      padding: 10px 5px;
+      border-radius: 8px;
+      background: #f8f9fa;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-weight: 500;
+    }
+
+    .rating-option:hover {
+      background: #e9ecef;
+      transform: translateY(-2px);
+    }
+
+    .rating-option.selected {
+      border-color: var(--orpp-blue);
+      background: var(--orpp-light);
+      box-shadow: 0 4px 8px rgba(13, 71, 161, 0.1);
+    }
+
+    .rating-option.excellent { color: #28a745; }
+    .rating-option.good { color: #17a2b8; }
+    .rating-option.fair { color: #ffc107; }
+    .rating-option.poor { color: #fd7e14; }
+    .rating-option.very-poor { color: #dc3545; }
+
+    .rating-number {
+      font-size: 1.5rem;
+      font-weight: bold;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .rating-text {
+      font-size: 0.85rem;
+    }
+
+    .comment-box {
+      transition: all 0.4s ease;
+      overflow: hidden;
+      max-height: 0;
+      opacity: 0;
+    }
+    .comment-box.show {
+      max-height: 1000px;
+      opacity: 1;
+      margin-top: 15px;
+    }
+
+    .service-category {
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 15px;
+      background: #f8f9fa;
+    }
+
+    .service-category h6 {
+      color: var(--orpp-blue);
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .success-screen { text-align: center; padding: 40px 20px; }
+    .success-icon { font-size: 6rem; color: #28a745; animation: bounce 1s; }
+    .loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      color: white;
+      font-size: 1.2rem;
+    }
+
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-18px); } }
+
+    @media (max-width: 480px) {
+      .header img { height: 65px; }
+      .header h3 { font-size: 1.3rem; }
+      .rating-options { flex-wrap: wrap; }
+      .rating-option { flex: 0 0 calc(33.333% - 7px); margin-bottom: 5px; }
+      .lang-toggle a { font-size: 0.9rem; padding: 5px 10px; }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="feedback-card">
+
+  <div class="header">
+    <img src="https://orpp-customer-service.web.app/assets/orpp-logo.png" alt="ORPP Logo">
+    <h3>Office of the Registrar of Political Parties</h3>
+    <p>Your Feedback Matters</p>
+
+    <div class="lang-toggle">
+      <a href="#" id="langEn" class="active">EN</a>
+      <a href="#" id="langSw">SW</a>
+    </div>
+  </div>
+
+  <div class="p-4 pb-5" id="formEn">
+    <form id="feedbackForm" autocomplete="off">
+
+      <div class="mb-4">
+        <label class="form-label fw-bold fs-5">Enter Your ID Number</label>
+        <input type="text" id="idNo" class="form-control form-control-lg text-center fw-bold"
+               placeholder="e.g. 12345678">
+        <div class="form-text">If you visited our office today, enter your ID for better service tracking. Otherwise, you can submit anonymous feedback.</div>
+      </div>
+
+      <!-- Question 1: Detailed Service Parameters -->
+      <div class="rating-container mb-4">
+        <h5 class="fw-bold mb-4 text-center">How do you rate our service to you in respect to:</h5>
+        
+        <!-- Adequacy of Information -->
+        <div class="rating-item">
+          <div class="rating-label">Adequacy of information:</div>
+          <div class="rating-options" id="adequacyOptions">
+            <div class="rating-option excellent" data-value="5" data-parameter="adequacy">
+              <span class="rating-number">5</span>
+              <span class="rating-text">Excellent</span>
+            </div>
+            <div class="rating-option good" data-value="4" data-parameter="adequacy">
+              <span class="rating-number">4</span>
+              <span class="rating-text">Good</span>
+            </div>
+            <div class="rating-option fair" data-value="3" data-parameter="adequacy">
+              <span class="rating-number">3</span>
+              <span class="rating-text">Fair</span>
+            </div>
+            <div class="rating-option poor" data-value="2" data-parameter="adequacy">
+              <span class="rating-number">2</span>
+              <span class="rating-text">Poor</span>
+            </div>
+            <div class="rating-option very-poor" data-value="1" data-parameter="adequacy">
+              <span class="rating-number">1</span>
+              <span class="rating-text">Very Poor</span>
+            </div>
+          </div>
+          <input type="hidden" id="adequacyRating" name="adequacyRating" required>
+        </div>
+
+        <!-- Ease of Process -->
+        <div class="rating-item">
+          <div class="rating-label">Ease of process:</div>
+          <div class="rating-options" id="easeOptions">
+            <div class="rating-option excellent" data-value="5" data-parameter="ease">
+              <span class="rating-number">5</span>
+              <span class="rating-text">Excellent</span>
+            </div>
+            <div class="rating-option good" data-value="4" data-parameter="ease">
+              <span class="rating-number">4</span>
+              <span class="rating-text">Good</span>
+            </div>
+            <div class="rating-option fair" data-value="3" data-parameter="ease">
+              <span class="rating-number">3</span>
+              <span class="rating-text">Fair</span>
+            </div>
+            <div class="rating-option poor" data-value="2" data-parameter="ease">
+              <span class="rating-number">2</span>
+              <span class="rating-text">Poor</span>
+            </div>
+            <div class="rating-option very-poor" data-value="1" data-parameter="ease">
+              <span class="rating-number">1</span>
+              <span class="rating-text">Very Poor</span>
+            </div>
+          </div>
+          <input type="hidden" id="easeRating" name="easeRating" required>
+        </div>
+
+        <!-- Speed -->
+        <div class="rating-item">
+          <div class="rating-label">Speed:</div>
+          <div class="rating-options" id="speedOptions">
+            <div class="rating-option excellent" data-value="5" data-parameter="speed">
+              <span class="rating-number">5</span>
+              <span class="rating-text">Excellent</span>
+            </div>
+            <div class="rating-option good" data-value="4" data-parameter="speed">
+              <span class="rating-number">4</span>
+              <span class="rating-text">Good</span>
+            </div>
+            <div class="rating-option fair" data-value="3" data-parameter="speed">
+              <span class="rating-number">3</span>
+              <span class="rating-text">Fair</span>
+            </div>
+            <div class="rating-option poor" data-value="2" data-parameter="speed">
+              <span class="rating-number">2</span>
+              <span class="rating-text">Poor</span>
+            </div>
+            <div class="rating-option very-poor" data-value="1" data-parameter="speed">
+              <span class="rating-number">1</span>
+              <span class="rating-text">Very Poor</span>
+            </div>
+          </div>
+          <input type="hidden" id="speedRating" name="speedRating" required>
+        </div>
+      </div>
+
+      <!-- Question 2: Overall Rating -->
+      <div class="rating-container mb-4">
+        <h5 class="fw-bold mb-4 text-center">Overall rating of our services:</h5>
+        <div class="rating-item">
+          <div class="rating-options" id="overallOptions">
+            <div class="rating-option excellent" data-value="5" data-parameter="overall">
+              <span class="rating-number">5</span>
+              <span class="rating-text">Excellent</span>
+            </div>
+            <div class="rating-option good" data-value="4" data-parameter="overall">
+              <span class="rating-number">4</span>
+              <span class="rating-text">Good</span>
+            </div>
+            <div class="rating-option fair" data-value="3" data-parameter="overall">
+              <span class="rating-number">3</span>
+              <span class="rating-text">Fair</span>
+            </div>
+            <div class="rating-option poor" data-value="2" data-parameter="overall">
+              <span class="rating-number">2</span>
+              <span class="rating-text">Poor</span>
+            </div>
+            <div class="rating-option very-poor" data-value="1" data-parameter="overall">
+              <span class="rating-number">1</span>
+              <span class="rating-text">Very Poor</span>
+            </div>
+          </div>
+          <input type="hidden" id="overallRating" name="overallRating" required>
+        </div>
+      </div>
+
+      <!-- Question 3: Suggestions for Improvement -->
+      <div class="mb-4">
+        <div class="service-category">
+          <h6><i class="bi bi-lightbulb text-warning me-2"></i>Suggestions for Improvement</h6>
+          <label class="form-label fw-bold">Give any other suggestions to improve our services:</label>
+          <textarea id="suggestions" class="form-control" rows="3"
+                    placeholder="Please share your suggestions to help us improve..."></textarea>
+        </div>
+      </div>
+
+      <!-- Mandatory Reason for Very Poor (1 star) Overall Rating -->
+      <div class="comment-box mb-4" id="veryPoorReasonSection">
+        <div class="service-category">
+          <h6><i class="bi bi-exclamation-triangle text-danger me-2"></i>Reason for Very Poor Rating</h6>
+          <label class="form-label fw-bold">Please explain the reason for your dissatisfaction: <span class="text-danger">(required for Very Poor rating)</span></label>
+          <textarea id="veryPoorReason" class="form-control" rows="3"
+                    placeholder="Please describe what made your experience very poor..."></textarea>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-success btn-lg w-100 fw-bold py-3" id="submitBtn">
+        Submit Feedback
+      </button>
+    </form>
+  </div>
+
+  <div class="p-4 pb-5 d-none" id="formSw">
+    <form id="feedbackFormSw" autocomplete="off">
+
+      <div class="mb-4">
+        <label class="form-label fw-bold fs-5">Ingiza Namba Yako ya Kitambulisho</label>
+        <input type="text" id="idNoSw" class="form-control form-control-lg text-center fw-bold"
+               placeholder="mfano 12345678">
+        <div class="form-text">Kama ulitembelea ofisi yetu leo, ingiza namba yako ya kitambulisho kwa ufuatiliaji bora wa huduma. Vinginevyo, unaweza kutuma maoni bila kujulikana.</div>
+      </div>
+
+      <!-- Question 1: Detailed Service Parameters (Swahili) -->
+      <div class="rating-container mb-4">
+        <h5 class="fw-bold mb-4 text-center">Unakadirije huduma yetu kuhusiana na:</h5>
+        
+        <!-- Adequacy of Information -->
+        <div class="rating-item">
+          <div class="rating-label">Utoaji wa habari:</div>
+          <div class="rating-options" id="adequacyOptionsSw">
+            <div class="rating-option excellent" data-value="5" data-parameter="adequacy">
+              <span class="rating-number">5</span>
+              <span class="rating-text">Bora Sana</span>
+            </div>
+            <div class="rating-option good" data-value="4" data-parameter="adequacy">
+              <span class="rating-number">4</span>
+              <span class="rating-text">Nzuri</span>
+            </div>
+            <div class="rating-option fair" data-value="3" data-parameter="adequacy">
+              <span class="rating-number">3</span>
+              <span class="rating-text">Wastani</span>
+            </div>
+            <div class="rating-option poor" data-value="2" data-parameter="adequacy">
+              <span class="rating-number">2</span>
+              <span class="rating-text">Duni</span>
+            </div>
+            <div class="rating-option very-poor" data-value="1" data-parameter="adequacy">
+              <span class="rating-number">1</span>
+              <span class="rating-text">Duni Sana</span>
+            </div>
+          </div>
+          <input type="hidden" id="adequacyRatingSw" name="adequacyRatingSw" required>
+        </div>
+
+        <!-- Ease of Process -->
+        <div class="rating-item">
+          <div class="rating-label">Urahisi wa mchakato:</div>
+          <div class="rating-options" id="easeOptionsSw">
+            <div class="rating-option excellent" data-value="5" data-parameter="ease">
+              <span class="rating-number">5</span>
+              <span class="rating-text">Bora Sana</span>
+            </div>
+            <div class="rating-option good" data-value="4" data-parameter="ease">
+              <span class="rating-number">4</span>
+              <span class="rating-text">Nzuri</span>
+            </div>
+            <div class="rating-option fair" data-value="3" data-parameter="ease">
+              <span class="rating-number">3</span>
+              <span class="rating-text">Wastani</span>
+            </div>
+            <div class="rating-option poor" data-value="2" data-parameter="ease">
+              <span class="rating-number">2</span>
+              <span class="rating-text">Duni</span>
+            </div>
+            <div class="rating-option very-poor" data-value="1" data-parameter="ease">
+              <span class="rating-number">1</span>
+              <span class="rating-text">Duni Sana</span>
+            </div>
+          </div>
+          <input type="hidden" id="easeRatingSw" name="easeRatingSw" required>
+        </div>
+
+        <!-- Speed -->
+        <div class="rating-item">
+          <div class="rating-label">Kasi:</div>
+          <div class="rating-options" id="speedOptionsSw">
+            <div class="rating-option excellent" data-value="5" data-parameter="speed">
+              <span class="rating-number">5</span>
+              <span class="rating-text">Bora Sana</span>
+            </div>
+            <div class="rating-option good" data-value="4" data-parameter="speed">
+              <span class="rating-number">4</span>
+              <span class="rating-text">Nzuri</span>
+            </div>
+            <div class="rating-option fair" data-value="3" data-parameter="speed">
+              <span class="rating-number">3</span>
+              <span class="rating-text">Wastani</span>
+            </div>
+            <div class="rating-option poor" data-value="2" data-parameter="speed">
+              <span class="rating-number">2</span>
+              <span class="rating-text">Duni</span>
+            </div>
+            <div class="rating-option very-poor" data-value="1" data-parameter="speed">
+              <span class="rating-number">1</span>
+              <span class="rating-text">Duni Sana</span>
+            </div>
+          </div>
+          <input type="hidden" id="speedRatingSw" name="speedRatingSw" required>
+        </div>
+      </div>
+
+      <!-- Question 2: Overall Rating (Swahili) -->
+      <div class="rating-container mb-4">
+        <h5 class="fw-bold mb-4 text-center">Ukadiriaji wa jumla wa huduma zetu:</h5>
+        <div class="rating-item">
+          <div class="rating-options" id="overallOptionsSw">
+            <div class="rating-option excellent" data-value="5" data-parameter="overall">
+              <span class="rating-number">5</span>
+              <span class="rating-text">Bora Sana</span>
+            </div>
+            <div class="rating-option good" data-value="4" data-parameter="overall">
+              <span class="rating-number">4</span>
+              <span class="rating-text">Nzuri</span>
+            </div>
+            <div class="rating-option fair" data-value="3" data-parameter="overall">
+              <span class="rating-number">3</span>
+              <span class="rating-text">Wastani</span>
+            </div>
+            <div class="rating-option poor" data-value="2" data-parameter="overall">
+              <span class="rating-number">2</span>
+              <span class="rating-text">Duni</span>
+            </div>
+            <div class="rating-option very-poor" data-value="1" data-parameter="overall">
+              <span class="rating-number">1</span>
+              <span class="rating-text">Duni Sana</span>
+            </div>
+          </div>
+          <input type="hidden" id="overallRatingSw" name="overallRatingSw" required>
+        </div>
+      </div>
+
+      <!-- Question 3: Suggestions for Improvement (Swahili) -->
+      <div class="mb-4">
+        <div class="service-category">
+          <h6><i class="bi bi-lightbulb text-warning me-2"></i>Mapendekezo ya Uboreshaji</h6>
+          <label class="form-label fw-bold">Toa mapendekezo mengine ya kuboresha huduma zetu:</label>
+          <textarea id="suggestionsSw" class="form-control" rows="3"
+                    placeholder="Tafadhali shiriki mapendekezo yako ya kutusaidia kuboresha..."></textarea>
+        </div>
+      </div>
+
+      <!-- Mandatory Reason for Very Poor (1 star) Overall Rating (Swahili) -->
+      <div class="comment-box mb-4" id="veryPoorReasonSectionSw">
+        <div class="service-category">
+          <h6><i class="bi bi-exclamation-triangle text-danger me-2"></i>Sababu ya Ukadiriaji Duni Sana</h6>
+          <label class="form-label fw-bold">Tafadhali elezea sababu ya kutokuridhika kwako: <span class="text-danger">(inahitajika kwa ukadiriaji wa Duni Sana)</span></label>
+          <textarea id="veryPoorReasonSw" class="form-control" rows="3"
+                    placeholder="Tafadhali elezea kilichofanya uzoefu wako kuwa duni sana..."></textarea>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-success btn-lg w-100 fw-bold py-3" id="submitBtnSw">
+        Tuma Maoni Yako
+      </button>
+    </form>
+  </div>
+
+  <div id="successMessage" class="success-screen d-none">
+    <div class="success-icon"><i class="bi bi-check-circle-fill"></i></div>
+    <h2 class="text-success mt-3" id="successTitle">Asante Sana!</h2>
+    <p class="lead" id="successMessageText">Thank you! Your feedback has been recorded successfully.</p>
+    <p id="successSubtext">Maoni yako ni muhimu sana kwetu.</p>
+  </div>
+
+</div>
+
+<div id="loadingOverlay" class="loading-overlay d-none">
+  <div class="text-center">
+    <div class="spinner-border text-light mb-3" style="width: 3rem; height: 3rem;"></div>
+    <p id="loadingText">Submitting your feedback...</p>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBQXkCkRrlb8uXuOlfvliabCmoocF18zHw",
+  authDomain: "orpp-customer-service.firebaseapp.com",
+  projectId: "orpp-customer-service",
+  storageBucket: "orpp-customer-service.firebasestorage.app",
+  messagingSenderId: "945235769891",
+  appId: "1:945235769891:web:60a0c68884f88a4c154f96"
+};
+
+// Track if feedback has been submitted to prevent duplicate submissions
+let feedbackSubmitted = false;
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// Language switching
+document.getElementById('langEn').onclick = (e) => { 
+  e.preventDefault(); 
+  switchLang('en'); 
+};
+document.getElementById('langSw').onclick = (e) => { 
+  e.preventDefault(); 
+  switchLang('sw'); 
+};
+
+// Function to reset the forms and state
+function resetFeedbackForm(lang = 'en') {
+  // Reset the English Form
+  const formEn = document.getElementById('feedbackForm');
+  if (formEn) {
+    formEn.reset();
+    resetRatingSelections('en');
+    hideVeryPoorReasonSection('en');
+  }
+
+  // Reset the Swahili Form
+  const formSw = document.getElementById('feedbackFormSw');
+  if (formSw) {
+    formSw.reset();
+    resetRatingSelections('sw');
+    hideVeryPoorReasonSection('sw');
+  }
+
+  // Hide success message
+  document.getElementById('successMessage').classList.add('d-none');
+
+  // Ensure the loading overlay is always hidden upon reset
+  document.getElementById('loadingOverlay').classList.add('d-none');
+
+  // Show the correct language form
+  switchLang(lang);
+
+  // Reset the global submission flag
+  feedbackSubmitted = false;
+
+  console.log('🔄 Form state reset successfully.');
+}
+
+function resetRatingSelections(lang) {
+  const suffix = lang === 'en' ? '' : 'Sw';
+  const options = document.querySelectorAll(`#form${suffix} .rating-option.selected`);
+  options.forEach(option => {
+    option.classList.remove('selected');
+  });
+  
+  // Also clear hidden input values
+  const hiddenInputs = document.querySelectorAll(`#form${suffix} input[type="hidden"]`);
+  hiddenInputs.forEach(input => {
+    input.value = '';
+  });
+}
+
+function hideVeryPoorReasonSection(lang) {
+  const suffix = lang === 'en' ? '' : 'Sw';
+  const section = document.getElementById(`veryPoorReasonSection${suffix}`);
+  if (section) {
+    section.classList.remove('show');
+    document.getElementById(`veryPoorReason${suffix}`).required = false;
+  }
+}
+
+function showVeryPoorReasonSection(lang) {
+  const suffix = lang === 'en' ? '' : 'Sw';
+  const section = document.getElementById(`veryPoorReasonSection${suffix}`);
+  if (section) {
+    section.classList.add('show');
+    document.getElementById(`veryPoorReason${suffix}`).required = true;
+  }
+}
+
+// Initialize rating selection functionality
+function initializeRatingSelection() {
+  // English form
+  const ratingOptionsEn = document.querySelectorAll('#formEn .rating-option');
+  
+  ratingOptionsEn.forEach(option => {
+    option.addEventListener('click', function() {
+      const parameter = this.getAttribute('data-parameter');
+      const value = this.getAttribute('data-value');
+      const containerId = this.parentElement.id;
+      
+      // Remove selected class from all options in this container
+      const allOptions = document.querySelectorAll(`#${containerId} .rating-option`);
+      allOptions.forEach(opt => opt.classList.remove('selected'));
+      
+      // Add selected class to clicked option
+      this.classList.add('selected');
+      
+      // Update the hidden input value
+      const inputId = `${parameter}Rating`;
+      document.getElementById(inputId).value = value;
+      
+      // Check if this is the overall rating and if it's 1 (Very Poor)
+      if (parameter === 'overall' && value === '1') {
+        showVeryPoorReasonSection('en');
+      } else if (parameter === 'overall') {
+        hideVeryPoorReasonSection('en');
+      }
+    });
+  });
+
+  // Swahili form
+  const ratingOptionsSw = document.querySelectorAll('#formSw .rating-option');
+  
+  ratingOptionsSw.forEach(option => {
+    option.addEventListener('click', function() {
+      const parameter = this.getAttribute('data-parameter');
+      const value = this.getAttribute('data-value');
+      const containerId = this.parentElement.id;
+      
+      // Remove selected class from all options in this container
+      const allOptions = document.querySelectorAll(`#${containerId} .rating-option`);
+      allOptions.forEach(opt => opt.classList.remove('selected'));
+      
+      // Add selected class to clicked option
+      this.classList.add('selected');
+      
+      // Update the hidden input value
+      const inputId = `${parameter}RatingSw`;
+      document.getElementById(inputId).value = value;
+      
+      // Check if this is the overall rating and if it's 1 (Very Poor)
+      if (parameter === 'overall' && value === '1') {
+        showVeryPoorReasonSection('sw');
+      } else if (parameter === 'overall') {
+        hideVeryPoorReasonSection('sw');
+      }
+    });
+  });
+}
+
+// Ensure the form is fresh when loaded
+window.addEventListener('load', function() {
+  // Check which language is currently active (defaults to English if none)
+  const initialLang = document.getElementById('langEn').classList.contains('active') ? 'en' : 'sw';
+  resetFeedbackForm(initialLang);
+  initializeRatingSelection();
+  console.log('✅ Rating selection initialized');
+});
+
+function switchLang(lang) {
+  document.getElementById('langEn').classList.toggle('active', lang === 'en');
+  document.getElementById('langSw').classList.toggle('active', lang === 'sw');
+  document.getElementById('formEn').classList.toggle('d-none', lang !== 'en');
+  document.getElementById('formSw').classList.toggle('d-none', lang !== 'sw');
+
+  // Update loading text based on language
+  if (lang === 'en') {
+    document.getElementById('loadingText').textContent = 'Submitting your feedback...';
+  } else {
+    document.getElementById('loadingText').textContent = 'Inatumia maoni yako...';
+  }
+}
+
+// Form submission handlers
+document.getElementById('feedbackForm').onsubmit = (e) => {
+  e.preventDefault();
+  submitHandler('en');
+};
+
+document.getElementById('feedbackFormSw').onsubmit = (e) => {
+  e.preventDefault();
+  submitHandler('sw');
+};
+
+async function submitHandler(language) {
+  // Prevent duplicate submissions
+  if (feedbackSubmitted) {
+    alert(language === 'en' ? 'Feedback already submitted! The form will now reset.' : 'Maoni yameshatumwa tayari! Fomu itajirekebisha sasa.');
+    resetFeedbackForm(language);
+    return;
+  }
+
+  const suffix = language === 'en' ? '' : 'Sw';
+  const submitBtn = document.getElementById(language === 'en' ? 'submitBtn' : 'submitBtnSw');
+  const originalText = submitBtn.innerHTML;
+  submitBtn.innerHTML = language === 'en'
+    ? '<span class="spinner-border spinner-border-sm me-2"></span>Submitting...'
+    : '<span class="spinner-border spinner-border-sm me-2"></span>Inatumia...';
+  submitBtn.disabled = true;
+
+  document.getElementById('loadingOverlay').classList.remove('d-none');
+
+  const idNo = document.getElementById(`idNo${suffix}`).value.trim();
+  
+  // Get all ratings
+  const adequacyRating = document.getElementById(`adequacyRating${suffix}`).value;
+  const easeRating = document.getElementById(`easeRating${suffix}`).value;
+  const speedRating = document.getElementById(`speedRating${suffix}`).value;
+  const overallRating = document.getElementById(`overallRating${suffix}`).value;
+  
+  // Get text inputs
+  const suggestions = document.getElementById(`suggestions${suffix}`).value.trim();
+  const veryPoorReason = document.getElementById(`veryPoorReason${suffix}`).value.trim();
+
+  // Validate that all ratings are selected
+  if (!adequacyRating || !easeRating || !speedRating || !overallRating) {
+    const message = language === 'en' 
+      ? 'Please rate all service parameters' 
+      : 'Tafadhali kadiria vigezo vyote vya huduma';
+    alert(message);
+    resetButton(submitBtn, originalText);
+    document.getElementById('loadingOverlay').classList.add('d-none');
+    return;
+  }
+
+  // Validate very poor reason if overall rating is 1
+  if (overallRating === '1' && !veryPoorReason) {
+    const message = language === 'en'
+      ? 'Please provide a reason for your Very Poor rating'
+      : 'Tafadhali toa sababu ya ukadiriaji wako wa Duni Sana';
+    alert(message);
+    resetButton(submitBtn, originalText);
+    document.getElementById('loadingOverlay').classList.add('d-none');
+    return;
+  }
+
+  try {
+    const today = new Date().toISOString().slice(0,10);
+    const timestamp = firebase.firestore.FieldValue.serverTimestamp();
+    let entryFound = false;
+    let customerName = null;
+    let customerEntryId = null;
+    let updateSuccess = false;
+
+    if (idNo) {
+      console.log('🔍 Searching for customer with ID:', idNo);
+
+      try {
+        const customerQuery = await db.collection('customerEntries')
+          .where('idNo', '==', idNo)
+          .get();
+
+        console.log(`📊 Found ${customerQuery.size} entries with ID: ${idNo}`);
+
+        if (!customerQuery.empty) {
+          // Get the most recent entry
+          let latestEntry = null;
+          let latestDate = null;
+
+          customerQuery.forEach(doc => {
+            const data = doc.data();
+            const entryDate = data.date;
+
+            if (!latestDate || entryDate > latestDate) {
+              latestEntry = doc;
+              latestDate = entryDate;
+            }
+          });
+
+          if (latestEntry) {
+            const customerData = latestEntry.data();
+            customerName = customerData.name;
+            customerEntryId = latestEntry.id;
+            console.log('✅ Found customer entry:', customerEntryId, 'Name:', customerName, 'Date:', customerData.date);
+
+            // Try to update the customer entry with rating
+            try {
+              console.log('📝 Updating customer entry with rating...');
+
+              // Create update object
+              const updateData = {
+                serviceRatings: {
+                  adequacy: parseInt(adequacyRating),
+                  ease: parseInt(easeRating),
+                  speed: parseInt(speedRating),
+                  overall: parseInt(overallRating)
+                },
+                suggestions: suggestions,
+                veryPoorReason: overallRating === '1' ? veryPoorReason : '',
+                ratedByCustomerAt: timestamp,
+                customerRatingStatus: 'rated'
+              };
+
+              await latestEntry.ref.update(updateData);
+
+              console.log('✅ Successfully updated customer entry with rating');
+              entryFound = true;
+              updateSuccess = true;
+
+            } catch (updateError) {
+              console.error('❌ Failed to update customer entry:', updateError);
+              console.log('ℹ️ Customer found but update failed - will still create rating record');
+              entryFound = true;
+              updateSuccess = false;
+            }
+          }
+        } else {
+          console.log('❌ No customer entries found for ID:', idNo);
+        }
+
+      } catch (queryError) {
+        console.error('❌ Error querying customer entries:', queryError);
+      }
+    }
+
+    // Create a record in customerRatings collection
+    await createRatingRecord(
+      idNo,
+      parseInt(adequacyRating),
+      parseInt(easeRating),
+      parseInt(speedRating),
+      parseInt(overallRating),
+      suggestions,
+      overallRating === '1' ? veryPoorReason : '',
+      timestamp,
+      entryFound,
+      customerName,
+      customerEntryId,
+      updateSuccess,
+      language
+    );
+
+    // Mark feedback as submitted
+    feedbackSubmitted = true;
+
+    // Show success message with customer name if found
+    showSuccessMessage(language, customerName, entryFound, updateSuccess);
+
+    // Hide forms and loading overlay
+    document.getElementById('formEn').classList.add('d-none');
+    document.getElementById('formSw').classList.add('d-none');
+    document.getElementById('loadingOverlay').classList.add('d-none');
+
+    // Reset the form after 5 seconds
+    setTimeout(() => {
+      resetFeedbackForm(language);
+      resetButton(submitBtn, originalText);
+    }, 5000);
+
+  } catch(err) {
+    console.error('❌ Critical error submitting feedback:', err);
+    const message = language === 'en'
+      ? 'Critical error submitting feedback. Please try again.'
+      : 'Hitilafu kuu katika kutuma maoni. Tafadhali jaribu tena.';
+    alert(message);
+    resetButton(submitBtn, originalText);
+    document.getElementById('loadingOverlay').classList.add('d-none');
+  }
+}
+
+function showSuccessMessage(language, customerName = null, entryFound = false, updateSuccess = false) {
+  const successMessage = document.getElementById('successMessage');
+  const successTitle = document.getElementById('successTitle');
+  const successMessageText = document.getElementById('successMessageText');
+  const successSubtext = document.getElementById('successSubtext');
+
+  if (language === 'en') {
+    if (customerName && entryFound && updateSuccess) {
+      successTitle.textContent = `Thank You, ${customerName}!`;
+      successMessageText.textContent = 'Your feedback has been successfully linked to your visit record.';
+    } else if (customerName && entryFound) {
+      successTitle.textContent = `Thank You, ${customerName}!`;
+      successMessageText.textContent = 'Your feedback has been recorded. We found your visit record.';
+    } else if (customerName) {
+      successTitle.textContent = `Thank You, ${customerName}!`;
+      successMessageText.textContent = 'Your feedback has been recorded successfully.';
+    } else {
+      successTitle.textContent = 'Thank You!';
+      successMessageText.textContent = 'Your feedback has been recorded successfully.';
+    }
+    successSubtext.textContent = 'Your opinion is very important to us. The form will reset shortly.';
+  } else {
+    if (customerName && entryFound && updateSuccess) {
+      successTitle.textContent = `Asante Sana, ${customerName}!`;
+      successMessageText.textContent = 'Maoni yako yameunganishwa kikamilifu na rekodi ya ziara yako.';
+    } else if (customerName && entryFound) {
+      successTitle.textContent = `Asante Sana, ${customerName}!`;
+      successMessageText.textContent = 'Maoni yako yameandikwa. Tulipata rekodi ya ziara yako.';
+    } else if (customerName) {
+      successTitle.textContent = `Asante Sana, ${customerName}!`;
+      successMessageText.textContent = 'Maoni yako yameandikwa kikamilifu.';
+    } else {
+      successTitle.textContent = 'Asante Sana!';
+      successMessageText.textContent = 'Maoni yako yameandikwa kikamilifu.';
+    }
+    successSubtext.textContent = 'Maoni yako ni muhimu sana kwetu. Fomu itajirekebisha baada ya muda mfupi.';
+  }
+
+  successMessage.classList.remove('d-none');
+}
+
+function resetButton(button, originalText) {
+  button.innerHTML = originalText;
+  button.disabled = false;
+}
+
+async function createRatingRecord(idNo, adequacyRating, easeRating, speedRating, overallRating, suggestions, veryPoorReason, timestamp, wasEntryFound, customerName = null, customerEntryId = null, updateSuccess = false, language) {
+  const ratingData = {
+    adequacyRating: adequacyRating,
+    easeRating: easeRating,
+    speedRating: speedRating,
+    overallRating: overallRating,
+    suggestions: suggestions,
+    veryPoorReason: veryPoorReason,
+    submittedAt: timestamp,
+    source: 'qr_code_rating_form',
+    timestamp: new Date().toISOString(),
+    language: language
+  };
+
+  if (idNo) {
+    ratingData.idNo = idNo;
+
+    if (wasEntryFound && customerName) {
+      if (updateSuccess) {
+        ratingData.status = 'linked_to_customer_entry';
+        ratingData.customerName = customerName;
+        if (customerEntryId) {
+          ratingData.customerEntryId = customerEntryId;
+        }
+        console.log(`📋 Created rating linked to customer: ${customerName}`);
+      } else {
+        ratingData.status = 'customer_entry_found_but_update_failed';
+        ratingData.customerName = customerName;
+        if (customerEntryId) {
+          ratingData.customerEntryId = customerEntryId;
+        }
+        console.log(`📋 Created rating - customer found but update failed: ${customerName}`);
+      }
+    } else if (wasEntryFound) {
+      ratingData.status = 'customer_entry_found_no_name';
+      console.log(`📋 Created rating - customer found but no name: ${idNo}`);
+    } else {
+      ratingData.status = 'id_not_found_in_customer_entries';
+      console.log(`📋 Created rating with ID but no customer entry found: ${idNo}`);
+    }
+  } else {
+    ratingData.status = 'anonymous';
+    console.log('📋 Created completely anonymous rating');
+  }
+
+  const result = await db.collection('customerRatings').add(ratingData);
+  console.log('✅ Feedback saved as rating with ID:', result.id);
+  return result.id;
+}
+</script>
+</body>
+</html>
