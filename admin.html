@@ -2236,37 +2236,44 @@ function calculateTimeMetrics(entry) {
     /**
  * Format time in seconds to readable string
  */
-function formatTimeString(seconds) {
-    if (seconds === null || seconds === undefined) {
-        return 'N/A';
+/**
+ * Format time to readable string.
+ * @param {number} value - time value
+ * @param {string} unit  - 'seconds' (default) or 'minutes'
+ */
+function formatTimeString(value, unit) {
+    if (value === null || value === undefined || isNaN(value) || value === 0) {
+        return '0m 0s';
     }
-    
-    // If input is in minutes, convert to seconds
-    let totalSeconds = seconds;
-    if (seconds < 1000) { // Likely minutes if less than 1000
-        totalSeconds = seconds * 60;
+
+    // Convert to seconds based on declared unit
+    let totalSeconds;
+    if (unit === 'minutes') {
+        totalSeconds = Math.round(value * 60);
+    } else {
+        // Default: input is already in seconds
+        totalSeconds = Math.round(value);
     }
-    
+
     if (totalSeconds < 60) {
-        return `${Math.round(totalSeconds)}s`;
+        return `${totalSeconds}s`;
     }
-    
+
     if (totalSeconds < 3600) {
         const minutes = Math.floor(totalSeconds / 60);
-        const secs = Math.round(totalSeconds % 60);
-        return `${minutes}m ${secs}s`;
+        const secs = totalSeconds % 60;
+        return secs > 0 ? `${minutes}m ${secs}s` : `${minutes}m`;
     }
-    
+
     const hours = Math.floor(totalSeconds / 3600);
     const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const secs = Math.round(totalSeconds % 60);
-    
+    const secs = totalSeconds % 60;
+
     if (minutes === 0 && secs === 0) {
         return `${hours}h`;
     } else if (secs === 0) {
         return `${hours}h ${minutes}m`;
     }
-    
     return `${hours}h ${minutes}m ${secs}s`;
 }
     /**
@@ -2905,9 +2912,9 @@ function calculateAggregateTimeMetrics(entries) {
                     (ratedEntries.reduce((sum, e) => sum + parseInt(e.serviceRating), 0) / ratedEntries.length).toFixed(1) : 'N/A';
                 document.getElementById('summaryAvgRating').textContent = avgRating + '/5';
                 
-                document.getElementById('summaryAvgWait').textContent = formatTimeString(totalMetrics.avgWaitingTime);
-                document.getElementById('summaryAvgService').textContent = formatTimeString(totalMetrics.avgServiceTime);
-                document.getElementById('summaryAvgTotal').textContent = formatTimeString(totalMetrics.avgTotalTime);
+                document.getElementById('summaryAvgWait').textContent = formatTimeString(totalMetrics.avgWaitingSeconds, 'seconds');
+                document.getElementById('summaryAvgService').textContent = formatTimeString(totalMetrics.avgServiceSeconds, 'seconds');
+                document.getElementById('summaryAvgTotal').textContent = formatTimeString(totalMetrics.avgTotalSeconds, 'seconds');
                 
                 summaryDiv.classList.remove('d-none');
                 chartsDiv.classList.remove('d-none');
@@ -2931,9 +2938,9 @@ function calculateAggregateTimeMetrics(entries) {
                             <td>${entry.date || entry.visitDate || 'N/A'}</td>
                             <td>${entry.timeIn || 'N/A'}</td>
                             <td>${entry.timeOut || 'N/A'}</td>
-                            <td>${formatTimeString(timeMetrics.waitingTime)}</td>
-                            <td>${formatTimeString(timeMetrics.serviceTime)}</td>
-                            <td>${formatTimeString(timeMetrics.totalTime)}</td>
+                    <td>${formatTimeString(timeMetrics.waitingSeconds, 'seconds')}</td>
+                    <td>${formatTimeString(timeMetrics.serviceSeconds, 'seconds')}</td>
+                    <td>${formatTimeString(timeMetrics.totalSeconds, 'seconds')}</td>
                             <td>${entry.department || 'N/A'}</td>
                             <td>${entry.personToSee || 'N/A'}</td>
                             <td>${servedBy}</td>
@@ -3334,13 +3341,13 @@ function calculateAggregateTimeMetrics(entries) {
                 <strong>Busiest Hour:</strong> ${analysis.busiestHour.hour}:00 (${analysis.busiestHour.count} visitors)
             </div>
             <div class="mb-2">
-                <strong>Fastest Service:</strong> ${analysis.fastestHour.hour}:00 (${formatTimeString(analysis.fastestHour.avgTotalTime)} total)
+                    <strong>Fastest Service:</strong> ${analysis.fastestHour.hour}:00 (${formatTimeString(analysis.fastestHour.avgTotalTime, 'minutes')} total)
             </div>
             <div class="mb-2">
-                <strong>Slowest Service:</strong> ${analysis.slowestHour.hour}:00 (${formatTimeString(analysis.slowestHour.avgTotalTime)} total)
+                    <strong>Slowest Service:</strong> ${analysis.slowestHour.hour}:00 (${formatTimeString(analysis.slowestHour.avgTotalTime, 'minutes')} total)
             </div>
             <div class="mb-2">
-                <strong>Avg Wait Time:</strong> ${formatTimeString(analysis.overallAvgWaitingTime)}
+                    <strong>Avg Wait Time:</strong> ${formatTimeString(analysis.overallAvgWaitingTime, 'minutes')}
             </div>
             <div class="mb-2">
                 <strong>Avg Service Time:</strong> ${formatTimeString(analysis.overallAvgServiceTime)}
@@ -4739,9 +4746,9 @@ function initializeRealTimeCharts() {
             document.getElementById('kpiTotal').textContent = total;
             document.getElementById('kpiPending').textContent = pending;
             document.getElementById('kpiServedToday').textContent = servedToday;
-            document.getElementById('kpiAvgWait').textContent = formatTimeString(timeMetrics.avgWaitingSeconds) || `${avgWait} min`;
-            document.getElementById('kpiAvgServiceTime').textContent = formatTimeString(timeMetrics.avgServiceSeconds) || `${avgServiceTime} min`;
-            document.getElementById('kpiAvgTotalTime').textContent = formatTimeString(timeMetrics.avgTotalSeconds) || `${avgTotalTime} min`;
+            document.getElementById('kpiAvgWait').textContent = formatTimeString(timeMetrics.avgWaitingSeconds, 'seconds');
+            document.getElementById('kpiAvgServiceTime').textContent = formatTimeString(timeMetrics.avgServiceSeconds, 'seconds');
+            document.getElementById('kpiAvgTotalTime').textContent = formatTimeString(timeMetrics.avgTotalSeconds, 'seconds');
             document.getElementById('kpiFeedbackRate').textContent = `${feedbackRate}%`;
             document.getElementById('kpiAvgRating').textContent = avgRating;
 
